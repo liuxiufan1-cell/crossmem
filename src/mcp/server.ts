@@ -18,7 +18,7 @@ export function createCrossmemServer() {
   const cloud = createCloudAdapter(config.cloud, secrets);
   const cloudDrive = createCloudDriveProvider(config, secrets);
 
-  const server = new McpServer({ name: 'crossmem', version: '0.1.0' });
+  const server = new McpServer({ name: 'crossmem', version: '0.3.0' });
   registerSearchTools(server, config, cloud);
   registerKnowledgeTools(server, config);
   registerMemoryTools(server, config);
