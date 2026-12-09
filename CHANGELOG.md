@@ -10,6 +10,9 @@ All notable changes to this project will be documented in this file.
   - **Local Web Settings Center (`npm run ui` / `crossmem-ui`)**: Loopback `127.0.0.1` server with per-session CSRF token protection for Codex, Claude Code, and Antigravity.
   - **Trilingual UI (`中文` / `EN` / `日本語`)**: Instant top-bar language switcher with automatic locale detection.
   - **Live Draft Testing & Local Secret Encryption**: Test unsaved Supabase / Cold Archive drafts directly from the UI and encrypt tokens locally via `SecretStore`.
+- **Brand Logo, Visual README & One-Click Installers**:
+  - **Standard Logo & Visual Preview**: Added `assets/logo.svg` (closed three-node ring) and 5 high-res SVG architecture/UI preview cards in `docs/images/` across trilingual READMEs.
+  - **AI Agent & PowerShell 5.1 Installers**: Added `docs/INSTALL_AGENT.md` for autonomous agent installation, `install.ps1` (Windows PowerShell 5.1 compatible), and `install.sh` (macOS/Linux).
 
 ## [0.2.0] - 2026-12-09
 
