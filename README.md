@@ -83,158 +83,48 @@ YourVault/
 
 ---
 
-## Step-by-Step Beginner Setup Guide (5 Steps)
+## One-Command Beginner Setup (3 Lines)
 
-> Examples below use `D:/CrossMem` on Windows (on macOS / Linux, replace with `/Users/yourname/CrossMem`).  
-> **Important: Always use forward slashes `/` (not `\`) for Windows paths inside JSON files!**
-
-### Step 0: Check Prerequisites
-
-Open a terminal (PowerShell on Windows, Terminal on macOS) and run:
+> Prerequisites: **Node.js `>= 22.5.0`** ([nodejs.org](https://nodejs.org/)) and **Git** ([git-scm.com](https://git-scm.com/)). Run these 3 commands in your terminal:
 
 ```bash
-node -v
-git --version
-```
-
-- `node -v` must be **`v22.5.0` or higher** (e.g. `v24.15.0`). Download the latest LTS from [nodejs.org](https://nodejs.org/) if needed.
-- Install Git from [git-scm.com](https://git-scm.com/) if not installed.
-
-### Step 1: Clone & Build
-
-```bash
-cd D:/CrossMem
 git clone https://github.com/liuxiufan1-cell/crossmem.git
 cd crossmem
-npm install
-npm run build
+npm install && npm run build && npm run setup
 ```
 
-When it finishes without errors and creates a `dist/` folder, you are ready to configure it.
+### What `npm run setup` Does Automatically
+1. Creates the recommended **two-zone Obsidian vault** at `~/.crossmem/vault` with `Home.md` (without overwriting existing notes).
+2. Writes a local-first `config.json` at `~/.crossmem/state/config.json` and builds the initial SQLite FTS5 index.
+3. Safely configures **Antigravity**, **Claude Code**, and **Codex** plugins and lifecycle hooks (automatically creating `.bak` backups before modifying existing client configs).
 
-### Step 2: Create Folders & `config.json`
+### Useful Options & Diagnostics
 
-1. Create two folders (if you already have an Obsidian vault, point `vaultDir` to it):
-   - `D:/CrossMem/vault`
-   - `D:/CrossMem/state`
-2. Create `D:/CrossMem/state/config.json` with this minimal local-first config:
+```bash
+# Point to your existing Obsidian vault and install only specific clients
+npm run setup -- --vault "D:/MyVault" --clients antigravity,codex
 
-```json
-{
-  "vaultDir": "D:/CrossMem/vault",
-  "stateDir": "D:/CrossMem/state",
-  "preset": "default",
-  "layout": {
-    "notes": "01_My_Space/notes",
-    "inbox": "00_AI_Knowledge/inbox",
-    "knowledge": "00_AI_Knowledge/cards",
-    "projects": "01_My_Space/tracking/projects",
-    "study": "01_My_Space/tracking/study",
-    "handbooks": "01_My_Space/summaries"
-  },
-  "coldArchive": {
-    "enabled": false,
-    "provider": "none"
-  },
-  "cloud": {
-    "enabled": false,
-    "provider": "none"
-  }
-}
+# Preview changes without writing files
+npm run setup -- --dry-run
+
+# Run environment & plugin diagnostics
+npm run doctor
 ```
 
-### Step 3: Connect Your AI Client(s)
-
-Replace `D:/CrossMem/crossmem` and `D:/CrossMem/state/config.json` with your actual paths.
-
-#### 3.1 Antigravity
-
-In `~/.gemini/config/plugins/crossmem/`:
-
-1. Copy `plugin.json` from the repo.
-2. Create `mcp_config.json`:
-```json
-{
-  "mcpServers": {
-    "crossmem": {
-      "command": "node",
-      "args": ["D:/CrossMem/crossmem/dist/src/mcp/server.js"],
-      "env": {
-        "CROSSMEM_CONFIG": "D:/CrossMem/state/config.json",
-        "CROSSMEM_CLIENT": "antigravity"
-      }
-    }
-  }
-}
-```
-3. Create `hooks.json`:
-```json
-{
-  "crossmem": {
-    "enabled": true,
-    "SessionStart": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event session-start",
-        "timeout": 5
-      }
-    ],
-    "PreInvocation": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event pre-invocation",
-        "timeout": 5
-      }
-    ],
-    "Stop": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event stop",
-        "timeout": 5
-      }
-    ]
-  }
-}
-```
-
-#### 3.2 Claude Code
-
-1. Copy [plugin/.mcp.example.json](plugin/.mcp.example.json) → `plugin/.mcp.json` and [plugin/hooks/hooks.example.json](plugin/hooks/hooks.example.json) → `plugin/hooks/hooks.json`, replacing `<PATH_TO_CROSSMEM>` and `<PATH_TO_CONFIG>`.
-2. Register the local plugin directory in `~/.claude/settings.json`:
-```json
-{
-  "enabledPlugins": {
-    "crossmem@crossmem-local": true
-  },
-  "extraKnownMarketplaces": {
-    "crossmem-local": {
-      "source": {
-        "source": "directory",
-        "path": "D:/CrossMem/crossmem"
-      }
-    }
-  }
-}
-```
-
-#### 3.3 Codex
-
-1. Copy [plugin/.codex-plugin/mcp.example.json](plugin/.codex-plugin/mcp.example.json) → `plugin/.codex-plugin/mcp.json` and [plugin/hooks/codex-hooks.example.json](plugin/hooks/codex-hooks.example.json) → `plugin/hooks/codex-hooks.json`, replacing `<PATH_TO_CROSSMEM>` and `<PATH_TO_CONFIG>`.
-2. Add to `~/.codex/config.toml`:
-```toml
-[marketplaces.crossmem-local]
-source_type = "local"
-source = 'D:\CrossMem\crossmem'
-
-[plugins."crossmem@crossmem-local"]
-enabled = true
-```
-
-### Step 4: Verify in 10 Seconds
-
-1. **Restart** your AI client completely.
+### Verify in 10 Seconds
+1. **Restart** your AI client(s) completely.
 2. Start a new chat and ask: *"Run `system_status` from crossmem."*
-3. Once you see `"vaultDirExists": true`, ask it to run `rebuild_index` and you are good to go!
+3. Seeing `"vaultDirExists": true` confirms everything is ready!
+
+<details>
+<summary>Advanced: Manual Client Configuration (Click to Expand)</summary>
+
+1. Copy [config.example.json](config.example.json) to `~/.crossmem/config.json` and update `vaultDir` / `stateDir` (use forward slashes `/` on Windows).
+2. **Antigravity**: Place `plugin.json`, `mcp_config.json`, and `hooks.json` under `~/.gemini/config/plugins/crossmem/`.
+3. **Claude Code**: Copy [plugin/.mcp.example.json](plugin/.mcp.example.json) → `plugin/.mcp.json` and [plugin/hooks/hooks.example.json](plugin/hooks/hooks.example.json) → `plugin/hooks/hooks.json`, then register the repo directory in `~/.claude/settings.json`.
+4. **Codex**: Copy [plugin/.codex-plugin/mcp.example.json](plugin/.codex-plugin/mcp.example.json) → `plugin/.codex-plugin/mcp.json` and [plugin/hooks/codex-hooks.example.json](plugin/hooks/codex-hooks.example.json) → `plugin/hooks/codex-hooks.json`, then register it in `~/.codex/config.toml`.
+
+</details>
 
 ---
 

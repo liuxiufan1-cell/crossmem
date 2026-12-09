@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-12-09
+
+### Added
+- **One-Command Cross-Client Installer (`npm run setup` / `crossmem-setup`)**: Automatically creates the two-zone Obsidian vault layout, initializes `config.json`, builds the local SQLite FTS5 index, and safely configures **Antigravity**, **Claude Code**, and **Codex** with `.bak` backups and idempotent config merging.
+- **Environment & Plugin Diagnostics (`npm run doctor`)**: Verifies Node.js version, build artifacts, `config.json`, FTS5 index, and client plugin wiring.
+- **Isolated Installer Tests**: Added `tests/setup-cli.test.ts` covering three-client setup, non-destructive settings merge, idempotency, and `runDoctor`.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added

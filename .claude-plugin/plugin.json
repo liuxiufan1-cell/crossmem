@@ -1,6 +1,6 @@
 {
   "name": "crossmem",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first cross-client shared memory and knowledge base plugin for Claude Code.",
   "author": {
     "name": "Local User"

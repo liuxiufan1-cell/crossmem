@@ -83,173 +83,48 @@
 
 ---
 
-## 四、零基础小白保姆级安装教程（5 步搞定）
+## 四、零基础小白一键安装教程（3 行命令搞定）
 
-> 假设你是 Windows 用户，下面所有示例统一放在 `D:/CrossMem`（macOS / Linux 用户把路径换成 `/Users/你的用户名/CrossMem` 即可）。  
-> **重要提醒：JSON 配置文件里的 Windows 路径请全部用正斜杠 `/`，不要用反斜杠 `\`！**
-
-### 第 0 步：检查电脑环境
-
-打开终端（Windows 按 `Win + R` 输入 `powershell` 回车；Mac 打开“终端”），依次运行两行命令：
+> 只需安装 **Node.js `>= 22.5.0`**（[nodejs.org](https://nodejs.org/)）和 **Git**（[git-scm.com](https://git-scm.com/)），在终端依次运行下面命令即可自动完成编译、建库、写配置和三端插件接入：
 
 ```bash
-node -v
-git --version
-```
-
-- `node -v` 必须显示 **`v22.5.0` 或更高**（例如 `v24.15.0`）。如果提示找不到或版本太低，去 [nodejs.org](https://nodejs.org/) 下载最新 LTS 安装包，一路点“下一步”装好后重开终端。
-- 如果没有 `git`，去 [git-scm.com](https://git-scm.com/) 下载安装。
-
----
-
-### 第 1 步：下载代码并编译
-
-在终端里逐行粘贴运行（把 `D:/CrossMem` 换成你想存放程序的文件夹）：
-
-```bash
-cd D:/CrossMem
 git clone https://github.com/liuxiufan1-cell/crossmem.git
 cd crossmem
-npm install
-npm run build
+npm install && npm run build && npm run setup
 ```
 
-看到没有红字报错、且目录里多出了一个 `dist` 文件夹，就说明编译成功了！
+### 一键安装会自动帮你做什么？
+1. 在 `~/.crossmem/vault` 自动建好推荐的 **Obsidian 双分区文件夹** 与 `Home.md`（不覆盖已有笔记）。
+2. 在 `~/.crossmem/state/config.json` 生成纯本地默认配置并建立初始 SQLite 全文索引。
+3. 自动、无损地配置 **Antigravity**、**Claude Code** 和 **Codex** 三端插件与生命周期钩子（修改已有配置文件前会自动生成 `.bak` 备份）。
 
----
+### 常用自定义选项 & 一键体检
 
-### 第 2 步：准备知识库目录和 `config.json`
+```bash
+# 指定你自己的 Obsidian 仓库路径，并只安装其中两个客户端
+npm run setup -- --vault "D:/MyVault" --clients antigravity,codex
 
-1. 新建两个空文件夹（如果你已经有 Obsidian 仓库，`vaultDir` 直接填你现有 Obsidian 文件夹的路径就行）：
-   - `D:/CrossMem/vault`（存放笔记）
-   - `D:/CrossMem/state`（存放索引和记忆数据库）
-2. 在 `D:/CrossMem/state/` 下新建一个文本文件，改名为 **`config.json`**，把下面这段最简纯本地配置复制进去保存（UTF-8 编码）：
+# 仅预览会修改哪些文件（不真正写入）
+npm run setup -- --dry-run
 
-```json
-{
-  "vaultDir": "D:/CrossMem/vault",
-  "stateDir": "D:/CrossMem/state",
-  "preset": "default",
-  "layout": {
-    "notes": "01_我的空间/我的笔记",
-    "inbox": "00_AI知识库/inbox",
-    "knowledge": "00_AI知识库/cards",
-    "projects": "01_我的空间/项目与学习/项目档案",
-    "study": "01_我的空间/项目与学习/学习追踪",
-    "handbooks": "01_我的空间/知识总结"
-  },
-  "coldArchive": {
-    "enabled": false,
-    "provider": "none"
-  },
-  "cloud": {
-    "enabled": false,
-    "provider": "none"
-  }
-}
+# 一键体检：检查 Node 版本、编译产物、索引和三端插件状态
+npm run doctor
 ```
 
----
+### 10 秒验证是否安装成功
+1. **完全重启**你的 AI 客户端。
+2. 新开一个对话，直接对 AI 说：*“请调用 crossmem 的 `system_status` 检查当前状态。”*
+3. 看到 `"vaultDirExists": true` 即安装成功！
 
-### 第 3 步：接入你的 AI 客户端（用哪个就配哪个）
+<details>
+<summary>进阶：如果你想手动配置三端 JSON / TOML（点此展开）</summary>
 
-把下面路径里的 `D:/CrossMem/crossmem` 和 `D:/CrossMem/state/config.json` 换成你第 1、2 步的真实路径即可。
+1. 复制 [config.example.json](config.example.json) 到 `~/.crossmem/config.json`，将 `vaultDir` 与 `stateDir` 改为本机路径（Windows 在 JSON 里统一用正斜杠 `/`）。
+2. **Antigravity**：在 `~/.gemini/config/plugins/crossmem/` 下放入 `plugin.json`、`mcp_config.json` 与 `hooks.json`。
+3. **Claude Code**：复制 [plugin/.mcp.example.json](plugin/.mcp.example.json) → `plugin/.mcp.json`、[plugin/hooks/hooks.example.json](plugin/hooks/hooks.example.json) → `plugin/hooks/hooks.json`，并在 `~/.claude/settings.json` 注册本地插件目录。
+4. **Codex**：复制 [plugin/.codex-plugin/mcp.example.json](plugin/.codex-plugin/mcp.example.json) → `plugin/.codex-plugin/mcp.json`、[plugin/hooks/codex-hooks.example.json](plugin/hooks/codex-hooks.example.json) → `plugin/hooks/codex-hooks.json`，并在 `~/.codex/config.toml` 注册本地 marketplace 与插件。
 
-#### 3.1 接入 Antigravity
-
-在 Antigravity 插件目录 `~/.gemini/config/plugins/crossmem/`（Windows 完整路径为 `C:/Users/你的用户名/.gemini/config/plugins/crossmem/`）下，放入以下 3 个文件：
-
-1. **直接复制项目里的 `plugin.json`** 过去。
-2. 新建 **`mcp_config.json`**：
-```json
-{
-  "mcpServers": {
-    "crossmem": {
-      "command": "node",
-      "args": ["D:/CrossMem/crossmem/dist/src/mcp/server.js"],
-      "env": {
-        "CROSSMEM_CONFIG": "D:/CrossMem/state/config.json",
-        "CROSSMEM_CLIENT": "antigravity"
-      }
-    }
-  }
-}
-```
-3. 新建 **`hooks.json`**（开启自动记忆注入与每轮结束抓取）：
-```json
-{
-  "crossmem": {
-    "enabled": true,
-    "SessionStart": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event session-start",
-        "timeout": 5
-      }
-    ],
-    "PreInvocation": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event pre-invocation",
-        "timeout": 5
-      }
-    ],
-    "Stop": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event stop",
-        "timeout": 5
-      }
-    ]
-  }
-}
-```
-
-#### 3.2 接入 Claude Code
-
-1. 在 `D:/CrossMem/crossmem/plugin/` 目录里：
-   - 把 `.mcp.example.json` 复制一份改名为 `.mcp.json`，把里面的 `<PATH_TO_CROSSMEM>` 和 `<PATH_TO_CONFIG>` 改成你的真实路径。
-   - 把 `hooks/hooks.example.json` 复制一份改名为 `hooks/hooks.json`，同样替换好真实路径。
-2. 打开 `~/.claude/settings.json`，在 `enabledPlugins` 与 `extraKnownMarketplaces` 中注册你的本地插件目录：
-```json
-{
-  "enabledPlugins": {
-    "crossmem@crossmem-local": true
-  },
-  "extraKnownMarketplaces": {
-    "crossmem-local": {
-      "source": {
-        "source": "directory",
-        "path": "D:/CrossMem/crossmem"
-      }
-    }
-  }
-}
-```
-
-#### 3.3 接入 Codex
-
-1. 在 `D:/CrossMem/crossmem/plugin/` 目录里：
-   - 把 `.codex-plugin/mcp.example.json` 复制一份改名为 `.codex-plugin/mcp.json`，替换 `<PATH_TO_CROSSMEM>` 和 `<PATH_TO_CONFIG>`。
-   - 把 `hooks/codex-hooks.example.json` 复制一份改名为 `hooks/codex-hooks.json`，同样替换好真实路径。
-2. 打开 `~/.codex/config.toml`，追加以下配置（如果已有 `[plugins]` 可合并到一起）：
-```toml
-[marketplaces.crossmem-local]
-source_type = "local"
-source = 'D:\CrossMem\crossmem'
-
-[plugins."crossmem@crossmem-local"]
-enabled = true
-```
-
----
-
-### 第 4 步：10 秒验证是否安装成功
-
-1. **完全重启**你刚刚配置好的 AI 客户端。
-2. 新开一个对话，直接对 AI 说：
-   > “请调用 crossmem 的 `system_status` 检查当前状态。”
-3. 如果返回结果里看到 `"vaultDirExists": true`，就代表安装成功！接着对 AI 说一句“帮我运行 `rebuild_index` 建立索引”，就可以开始日常使用了。
+</details>
 
 ---
 

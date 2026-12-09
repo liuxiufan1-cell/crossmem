@@ -81,158 +81,48 @@ YourVault/
 
 ---
 
-## 初心者向けステップバイステップ導入ガイド（全 5 ステップ）
+## ワンコマンド簡単インストール（3 行で完了）
 
-> 以下は Windows の `D:/CrossMem` を例にしています（macOS / Linux の場合は `/Users/ユーザー名/CrossMem` に読み替えてください）。  
-> **重要：JSON ファイル内の Windows パスはバックスラッシュ `\` ではなく、必ずスラッシュ `/` で記述してください。**
-
-### Step 0：動作環境の確認
-
-ターミナル（Windows は PowerShell、Mac は ターミナル）で以下を実行します：
+> 前提：**Node.js `>= 22.5.0`**（[nodejs.org](https://nodejs.org/)）と **Git**（[git-scm.com](https://git-scm.com/)）をインストール済みであること。ターミナルで以下を実行するだけで、ビルド・Vault 作成・設定・3 クライアント登録まで自動完了します：
 
 ```bash
-node -v
-git --version
-```
-
-- `node -v` は **`v22.5.0` 以上**（例：`v24.15.0`）が必要です。不足する場合は [nodejs.org](https://nodejs.org/) から最新 LTS をインストールしてください。
-- Git が未導入の場合は [git-scm.com](https://git-scm.com/) からインストールしてください。
-
-### Step 1：ダウンロードとビルド
-
-```bash
-cd D:/CrossMem
 git clone https://github.com/liuxiufan1-cell/crossmem.git
 cd crossmem
-npm install
-npm run build
+npm install && npm run build && npm run setup
 ```
 
-エラーが出ず `dist/` フォルダが生成されればビルド完了です。
+### `npm run setup` が自動で行うこと
+1. `~/.crossmem/vault` に推奨の **Obsidian 2 分割構成** と `Home.md` を作成（既存ノートは上書きしません）。
+2. `~/.crossmem/state/config.json` にローカル設定を生成し、初期 SQLite FTS5 インデックスを構築。
+3. **Antigravity**・**Claude Code**・**Codex** のプラグインとライフサイクルフックを安全に設定（既存ファイル変更時は自動で `.bak` バックアップを作成）。
 
-### Step 2：保存先フォルダと `config.json` の作成
+### 便利なオプションと診断コマンド
 
-1. フォルダを 2 つ作成します（既存の Obsidian Vault がある場合は `vaultDir` にそのパスを指定してください）：
-   - `D:/CrossMem/vault`
-   - `D:/CrossMem/state`
-2. `D:/CrossMem/state/config.json` を作成し、以下の最小ローカル構成を貼り付けて保存します：
+```bash
+# 既存の Obsidian Vault を指定し、特定クライアントのみ導入
+npm run setup -- --vault "D:/MyVault" --clients antigravity,codex
 
-```json
-{
-  "vaultDir": "D:/CrossMem/vault",
-  "stateDir": "D:/CrossMem/state",
-  "preset": "default",
-  "layout": {
-    "notes": "01_マイスペース/マイノート",
-    "inbox": "00_AI知識ベース/inbox",
-    "knowledge": "00_AI知識ベース/cards",
-    "projects": "01_マイスペース/プロジェクト学習/プロジェクト記録",
-    "study": "01_マイスペース/プロジェクト学習/復習記録",
-    "handbooks": "01_マイスペース/要約ハンドブック"
-  },
-  "coldArchive": {
-    "enabled": false,
-    "provider": "none"
-  },
-  "cloud": {
-    "enabled": false,
-    "provider": "none"
-  }
-}
+# ファイルを書き込まず変更内容だけプレビュー
+npm run setup -- --dry-run
+
+# 環境・インデックス・3 クライアント接続の一括診断
+npm run doctor
 ```
 
-### Step 3：AI クライアントへの接続（使う環境のみ設定）
-
-`D:/CrossMem/crossmem` と `D:/CrossMem/state/config.json` をご自身のパスに置き換えてください。
-
-#### 3.1 Antigravity
-
-`~/.gemini/config/plugins/crossmem/` に以下 3 ファイルを配置します：
-
-1. リポジトリ内の `plugin.json` をコピー。
-2. `mcp_config.json` を作成：
-```json
-{
-  "mcpServers": {
-    "crossmem": {
-      "command": "node",
-      "args": ["D:/CrossMem/crossmem/dist/src/mcp/server.js"],
-      "env": {
-        "CROSSMEM_CONFIG": "D:/CrossMem/state/config.json",
-        "CROSSMEM_CLIENT": "antigravity"
-      }
-    }
-  }
-}
-```
-3. `hooks.json` を作成：
-```json
-{
-  "crossmem": {
-    "enabled": true,
-    "SessionStart": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event session-start",
-        "timeout": 5
-      }
-    ],
-    "PreInvocation": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event pre-invocation",
-        "timeout": 5
-      }
-    ],
-    "Stop": [
-      {
-        "type": "command",
-        "command": "node D:/CrossMem/crossmem/dist/src/hooks/runner.js --config D:/CrossMem/state/config.json --client antigravity --event stop",
-        "timeout": 5
-      }
-    ]
-  }
-}
-```
-
-#### 3.2 Claude Code
-
-1. [plugin/.mcp.example.json](plugin/.mcp.example.json) → `plugin/.mcp.json`、[plugin/hooks/hooks.example.json](plugin/hooks/hooks.example.json) → `plugin/hooks/hooks.json` にコピーし、`<PATH_TO_CROSSMEM>` と `<PATH_TO_CONFIG>` を置き換えます。
-2. `~/.claude/settings.json` にローカルプラグインを登録します：
-```json
-{
-  "enabledPlugins": {
-    "crossmem@crossmem-local": true
-  },
-  "extraKnownMarketplaces": {
-    "crossmem-local": {
-      "source": {
-        "source": "directory",
-        "path": "D:/CrossMem/crossmem"
-      }
-    }
-  }
-}
-```
-
-#### 3.3 Codex
-
-1. [plugin/.codex-plugin/mcp.example.json](plugin/.codex-plugin/mcp.example.json) → `plugin/.codex-plugin/mcp.json`、[plugin/hooks/codex-hooks.example.json](plugin/hooks/codex-hooks.example.json) → `plugin/hooks/codex-hooks.json` にコピーし、`<PATH_TO_CROSSMEM>` と `<PATH_TO_CONFIG>` を置き換えます。
-2. `~/.codex/config.toml` に追記します：
-```toml
-[marketplaces.crossmem-local]
-source_type = "local"
-source = 'D:\CrossMem\crossmem'
-
-[plugins."crossmem@crossmem-local"]
-enabled = true
-```
-
-### Step 4：10 秒で動作確認
-
+### 10 秒で動作確認
 1. 設定した AI クライアントを**完全に再起動**します。
 2. 新しいチャットで *「crossmem の `system_status` を実行して」* と送ります。
-3. `"vaultDirExists": true` が返れば成功です！続いて *「`rebuild_index` を実行して」* と指示して利用を開始できます。
+3. `"vaultDirExists": true` が返れば導入完了です！
+
+<details>
+<summary>上級者向け：手動で JSON / TOML を設定する（クリックして展開）</summary>
+
+1. [config.example.json](config.example.json) を `~/.crossmem/config.json` にコピーし、`vaultDir` / `stateDir` を変更します（Windows パスは `/` 区切り）。
+2. **Antigravity**：`~/.gemini/config/plugins/crossmem/` に `plugin.json`・`mcp_config.json`・`hooks.json` を配置します。
+3. **Claude Code**：[plugin/.mcp.example.json](plugin/.mcp.example.json) → `plugin/.mcp.json`、[plugin/hooks/hooks.example.json](plugin/hooks/hooks.example.json) → `plugin/hooks/hooks.json` を作成し、`~/.claude/settings.json` に登録します。
+4. **Codex**：[plugin/.codex-plugin/mcp.example.json](plugin/.codex-plugin/mcp.example.json) → `plugin/.codex-plugin/mcp.json`、[plugin/hooks/codex-hooks.example.json](plugin/hooks/codex-hooks.example.json) → `plugin/hooks/codex-hooks.json` を作成し、`~/.codex/config.toml` に追記します。
+
+</details>
 
 ---
 
