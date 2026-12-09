@@ -1,7 +1,9 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../config/loader.js';
 import type { CrossmemConfig } from '../config/schema.js';
 import {
@@ -19,6 +21,14 @@ import {
   searchSessionMemories,
 } from '../memory/store.js';
 import { buildLocalIndex, searchLocalKnowledge } from '../storage/index-db.js';
+import {
+  compareSemver,
+  inspectGitRepo,
+  readPackageVersion,
+  readUpdateState,
+  resolveRepoDir,
+  writeUpdateState,
+} from '../updater/service.js';
 
 function getArg(flag: string): string {
   const idx = process.argv.indexOf(flag);
@@ -68,6 +78,81 @@ function isDuplicatePrompt(stateDir: string, conversationId: string, promptText:
     writeFileSync(dedupFile, JSON.stringify(Object.fromEntries(entries)), 'utf8');
   } catch {}
   return false;
+}
+
+export interface SessionStartUpdateOptions {
+  repoDir?: string;
+  spawnBackground?: (args: string[]) => void;
+}
+
+function defaultSpawnUpdateCli(args: string[], repoDir: string): void {
+  if (process.env.CROSSMEM_DISABLE_UPDATE_CHECK === '1') return;
+  const cliPath = join(repoDir, 'dist', 'src', 'cli', 'update.js');
+  if (!existsSync(cliPath)) return;
+  try {
+    const child = spawn(process.execPath, [cliPath, ...args], {
+      cwd: repoDir,
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    child.unref();
+  } catch {
+    // Best-effort background trigger
+  }
+}
+
+/**
+ * Zero-blocking SessionStart update check & optional background auto-apply.
+ * Only reads local update-state.json synchronously; spawns detached CLI when needed.
+ */
+export async function processSessionStartUpdate(
+  config: CrossmemConfig,
+  options: SessionStartUpdateOptions = {}
+): Promise<string> {
+  if (!config.update?.enabled) return '';
+
+  const repoDir = resolveRepoDir(options.repoDir);
+  const currentVersion = readPackageVersion(repoDir);
+  const state = readUpdateState(config.stateDir);
+  const intervalMs = (config.update.checkIntervalHours ?? 24) * 3600 * 1000;
+  const triggerBg = options.spawnBackground ?? ((args: string[]) => defaultSpawnUpdateCli(args, repoDir));
+
+  const lastCheckedMs = state?.lastCheckedAt ? Date.parse(state.lastCheckedAt) : NaN;
+  const cacheExpired =
+    !state ||
+    !Number.isFinite(lastCheckedMs) ||
+    Date.now() - lastCheckedMs >= intervalMs ||
+    state.currentVersion !== currentVersion;
+
+  if (cacheExpired) {
+    triggerBg(['--check', '--quiet']);
+  }
+
+  if (
+    state?.updateAvailable &&
+    state.latestVersion &&
+    compareSemver(state.latestVersion, currentVersion) > 0
+  ) {
+    if (config.update.autoApply) {
+      const gitInfo = inspectGitRepo(repoDir);
+      const lastAttemptMs = state.lastAutoApplyAttemptAt ? Date.parse(state.lastAutoApplyAttemptAt) : NaN;
+      const attemptCooldownOk = !Number.isFinite(lastAttemptMs) || Date.now() - lastAttemptMs >= 3600 * 1000;
+      if (gitInfo.isGitRepo && gitInfo.workingTreeClean && attemptCooldownOk) {
+        try {
+          await writeUpdateState(config.stateDir, {
+            ...state,
+            lastAutoApplyAttemptAt: new Date().toISOString(),
+          });
+        } catch {}
+        triggerBg(['--apply', '--quiet']);
+        return `[CrossMem 自动更新] 发现新版本 v${state.latestVersion}（当前 v${currentVersion}），已在后台启动自动更新；完成后请重启客户端使新版本生效。`;
+      }
+    }
+    return `[CrossMem 发现新版本] 当前 v${currentVersion} → 最新 v${state.latestVersion}（可在设置中心一键更新，或运行 npm run update）。`;
+  }
+
+  return '';
 }
 
 export async function runHook(
@@ -123,6 +208,11 @@ export async function runHook(
       });
       notices.push(`[CrossMem 项目近期记忆（${projTarget.projectName}）]\n${lines.join('\n')}`);
     }
+
+    try {
+      const updateNotice = await processSessionStartUpdate(config);
+      if (updateNotice) notices.push(updateNotice);
+    } catch {}
 
     return notices.length ? formatHookOutput(client, 'session-start', notices.join('\n\n')) : {};
   }

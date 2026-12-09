@@ -33,6 +33,8 @@ const VALID_ACTIONS = new Set<UiActionName>([
   'testArchive',
   'applyClients',
   'runDoctor',
+  'checkUpdate',
+  'applyUpdate',
 ]);
 
 function readJsonBody(req: IncomingMessage, maxBytes = 512 * 1024): Promise<Record<string, unknown>> {

@@ -211,13 +211,13 @@ const html = `<!doctype html>
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
     label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--fg-2); }
     label .hint { font-weight: 400; color: var(--fg-3); font-size: 11px; }
-    input[type="text"], input[type="password"], select {
+    input[type="text"], input[type="password"], input[type="number"], select {
       width: 100%; padding: 9px 11px; border-radius: 9px;
       border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--fg);
       font: inherit; font-size: 12.5px; outline: none;
       transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
     }
-    input[type="text"], input[type="password"] { font-family: var(--mono); font-size: 12px; }
+    input[type="text"], input[type="password"], input[type="number"] { font-family: var(--mono); font-size: 12px; }
     input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,108,246,0.18); }
     select {
       appearance: none; -webkit-appearance: none; padding-right: 32px; cursor: pointer;
@@ -349,6 +349,7 @@ const html = `<!doctype html>
         <a href="#sec-cloud"><span class="num">2</span><span data-i18n="navCloud">云端数据库</span></a>
         <a href="#sec-archive"><span class="num">3</span><span data-i18n="navArchive">冷归档网盘</span></a>
         <a href="#sec-clients"><span class="num">4</span><span data-i18n="navClients">客户端与诊断</span></a>
+        <a href="#sec-update"><span class="num">5</span><span data-i18n="navUpdate">版本与更新</span></a>
       </nav>
 
       <main class="main">
@@ -507,6 +508,39 @@ const html = `<!doctype html>
             </div>
             <div class="sub" data-i18n="diagHeading">诊断结果</div>
             <div id="doctorList" class="doc-list"><div class="empty" data-i18n="diagEmpty">点击右上角「一键体检」查看详细结果</div></div>
+          </div>
+        </section>
+
+        <section id="sec-update" class="card">
+          <div class="card-head">
+            <div class="card-title">
+              <div class="ico">${icon.refresh}</div>
+              <div><h2 data-i18n="secUpdateTitle">版本与自动更新</h2><p data-i18n="secUpdateDesc">通过 GitHub Releases 检测新版本，安全 fast-forward 更新与回滚保护</p></div>
+            </div>
+            <div class="row">
+              <button id="btnCheckUpdate" type="button">${icon.refresh}<span data-i18n="btnCheckUpdate">检查更新</span></button>
+              <button id="btnApplyUpdate" type="button" class="primary">${icon.save}<span data-i18n="btnApplyUpdate">立即更新</span></button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <span id="badgeVersion" class="badge">v0.3.1</span>
+              <span id="badgeUpdateState" class="badge" data-i18n="checking">检测中</span>
+              <a id="updateReleaseLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none; font-size:12px; color:var(--accent-2); text-decoration:none; font-weight:600;" data-i18n="linkReleaseNotes">查看更新说明</a>
+            </div>
+            <div class="chips">
+              <label class="chip"><input id="updateEnabled" type="checkbox" checked /><span><span data-i18n="lblUpdateEnabled">启用自动检查更新</span><small data-i18n="hintUpdateEnabled">会话启动时零阻塞检查新版本</small></span></label>
+              <label class="chip"><input id="updateAutoApply" type="checkbox" /><span><span data-i18n="lblUpdateAutoApply">发现新版本时后台自动更新</span><small data-i18n="hintUpdateAutoApply">仅在干净 Git 工作区自动 fast-forward</small></span></label>
+            </div>
+            <div class="grid">
+              <label><span data-i18n="lblUpdateInterval">检查间隔（小时）</span> <span class="hint">checkIntervalHours</span>
+                <input id="updateIntervalHours" type="number" min="1" max="720" value="24" />
+              </label>
+              <label><span data-i18n="lblUpdateRepo">更新源仓库</span> <span class="hint">repo</span>
+                <input id="updateRepo" type="text" value="liuxiufan1-cell/crossmem" />
+              </label>
+            </div>
+            <div id="updateResult" class="inline-status"></div>
           </div>
         </section>
 

@@ -3,7 +3,7 @@
   <h1>CrossMem</h1>
   <p><strong>Local-First マルチクライアント共有メモリ＆ナレッジベースプラグイン</strong></p>
   <p>常駐プロセス不要の自動メモリループ、Obsidian 2 分割管理、SQLite FTS5 + CJK 検索、3 言語ビジュアル設定 UI、任意の Supabase 同期＆クラウド直結アーカイブ</p>
-  <p>v0.3.0 | MIT License | Antigravity / Claude Code / Codex | Node.js &gt;= 22.5 | Windows / macOS / Linux</p>
+  <p>v0.3.1 | MIT License | Antigravity / Claude Code / Codex | Node.js &gt;= 22.5 | Windows / macOS / Linux</p>
   <p><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <strong>日本語</strong></p>
   <p>
     <a href="#プレビュー">プレビュー</a> |

@@ -26,6 +26,7 @@ export interface UiDict {
   navCloud: string;
   navArchive: string;
   navClients: string;
+  navUpdate: string;
   secVaultTitle: string;
   secVaultDesc: string;
   lblVaultDir: string;
@@ -83,6 +84,28 @@ export interface UiDict {
   cliCodexDesc: string;
   diagHeading: string;
   diagEmpty: string;
+  secUpdateTitle: string;
+  secUpdateDesc: string;
+  btnCheckUpdate: string;
+  btnApplyUpdate: string;
+  linkReleaseNotes: string;
+  lblUpdateEnabled: string;
+  hintUpdateEnabled: string;
+  lblUpdateAutoApply: string;
+  hintUpdateAutoApply: string;
+  lblUpdateInterval: string;
+  lblUpdateRepo: string;
+  updateUpToDate: string;
+  updateAvailablePrefix: string;
+  updateDirtyWarn: string;
+  errMcpStale: string;
+  updateNotGitRepo: string;
+  updatePullFailed: string;
+  updateInstallRolledBack: string;
+  updateBuildRolledBack: string;
+  updateCheckFailedPrefix: string;
+  formatUpdateAvailable: (latest: string, current: string) => string;
+  formatUpdateDone: (prev: string, next: string) => string;
   footer: string;
   toastSaved: string;
   toastDoctorOk: string;
@@ -142,6 +165,7 @@ export const I18N: Record<Locale, UiDict> = {
     navCloud: '云端数据库',
     navArchive: '冷归档网盘',
     navClients: '客户端与诊断',
+    navUpdate: '版本与更新',
     secVaultTitle: 'Obsidian 知识库与双分区',
     secVaultDesc: '本地热层：笔记正文、索引与会话记忆都在这台电脑上',
     lblVaultDir: 'Obsidian 仓库目录',
@@ -199,6 +223,28 @@ export const I18N: Record<Locale, UiDict> = {
     cliCodexDesc: '本地插件 + 钩子',
     diagHeading: '诊断结果',
     diagEmpty: '点击右上角「一键体检」查看详细结果',
+    secUpdateTitle: '版本与自动更新',
+    secUpdateDesc: '通过 GitHub Releases 检测新版本，安全 fast-forward 更新与回滚保护',
+    btnCheckUpdate: '检查更新',
+    btnApplyUpdate: '立即更新',
+    linkReleaseNotes: '查看更新说明',
+    lblUpdateEnabled: '启用自动检查更新',
+    hintUpdateEnabled: '会话启动时零阻塞检查新版本',
+    lblUpdateAutoApply: '发现新版本时后台自动更新',
+    hintUpdateAutoApply: '仅在干净 Git 工作区自动 fast-forward',
+    lblUpdateInterval: '检查间隔（小时）',
+    lblUpdateRepo: '更新源仓库',
+    updateUpToDate: '已是最新版本',
+    updateAvailablePrefix: '发现新版本: v',
+    updateDirtyWarn: '工作区有未提交修改，请先处理后再更新',
+    errMcpStale: '当前运行的 CrossMem MCP 服务仍是旧版本，请完全重启客户端或重载 MCP 服务后再试。',
+    updateNotGitRepo: '当前安装目录不是 Git 仓库，无法自动更新。',
+    updatePullFailed: 'Git 拉取更新失败（仅支持 fast-forward），请检查网络或本地分支状态。',
+    updateInstallRolledBack: 'npm install 安装依赖失败，已自动回滚到更新前版本。',
+    updateBuildRolledBack: 'npm run build 构建失败，已自动回滚到更新前版本。',
+    updateCheckFailedPrefix: '检查更新失败：',
+    formatUpdateAvailable: (latest, current) => `发现新版本 v${latest}（当前 v${current}），可点击「立即更新」`,
+    formatUpdateDone: (prev, next) => `已更新 v${prev} → v${next}，请重启 AI 客户端生效`,
     footer: 'CrossMem · Local-First 多端共享记忆 · 配置改动三端同时生效',
     toastSaved: '配置已安全保存（已保留 .bak 备份）',
     toastDoctorOk: '体检通过：所有核心项正常',
@@ -257,6 +303,7 @@ export const I18N: Record<Locale, UiDict> = {
     navCloud: 'Cloud Database',
     navArchive: 'Cold Archive',
     navClients: 'Clients & Doctor',
+    navUpdate: 'Version & Updates',
     secVaultTitle: 'Obsidian Vault & Two-Zone Layout',
     secVaultDesc: 'Local hot layer: notes, FTS5 index, and session memories stay on this machine',
     lblVaultDir: 'Obsidian Vault Directory',
@@ -314,6 +361,28 @@ export const I18N: Record<Locale, UiDict> = {
     cliCodexDesc: 'Local plugin + hooks',
     diagHeading: 'Diagnostics',
     diagEmpty: 'Click "Doctor" above to run diagnostics',
+    secUpdateTitle: 'Version & Auto-Update',
+    secUpdateDesc: 'Check GitHub Releases with safe fast-forward pulls and automatic rollback',
+    btnCheckUpdate: 'Check Updates',
+    btnApplyUpdate: 'Update Now',
+    linkReleaseNotes: 'Release Notes',
+    lblUpdateEnabled: 'Enable automatic update checks',
+    hintUpdateEnabled: 'Zero-blocking check on session start',
+    lblUpdateAutoApply: 'Auto-apply updates in background',
+    hintUpdateAutoApply: 'Fast-forward only when git working tree is clean',
+    lblUpdateInterval: 'Check Interval (hours)',
+    lblUpdateRepo: 'Update Repository',
+    updateUpToDate: 'Up to date',
+    updateAvailablePrefix: 'Update available: v',
+    updateDirtyWarn: 'Working tree has uncommitted changes; commit or stash first',
+    errMcpStale: 'The running CrossMem MCP server is an older version. Please restart your AI client or reload the MCP server and try again.',
+    updateNotGitRepo: 'Current installation directory is not a git repository; cannot auto-update.',
+    updatePullFailed: 'Git fast-forward pull failed. Please check your network or local branch.',
+    updateInstallRolledBack: 'npm install failed and the repository was automatically rolled back.',
+    updateBuildRolledBack: 'npm run build failed and the repository was automatically rolled back.',
+    updateCheckFailedPrefix: 'Update check failed: ',
+    formatUpdateAvailable: (latest, current) => `New version v${latest} available (current v${current}). Click "Update Now".`,
+    formatUpdateDone: (prev, next) => `Updated v${prev} -> v${next}. Restart AI clients to apply.`,
     footer: 'CrossMem · Local-First Shared Memory · Changes apply across all 3 clients',
     toastSaved: 'Configuration saved (.bak backup created)',
     toastDoctorOk: 'Doctor passed: all core checks OK',
@@ -372,6 +441,7 @@ export const I18N: Record<Locale, UiDict> = {
     navCloud: 'クラウド DB',
     navArchive: 'コールドアーカイブ',
     navClients: 'クライアント・診断',
+    navUpdate: 'バージョン・更新',
     secVaultTitle: 'Obsidian Vault と 2 分割構成',
     secVaultDesc: 'ローカルホット層：ノート本体・検索インデックス・要約メモリはこの PC に保存されます',
     lblVaultDir: 'Obsidian Vault パス',
@@ -429,6 +499,28 @@ export const I18N: Record<Locale, UiDict> = {
     cliCodexDesc: 'ローカルプラグイン + フック',
     diagHeading: '診断結果',
     diagEmpty: '右上の「環境診断」をクリックして確認できます',
+    secUpdateTitle: 'バージョンと自動更新',
+    secUpdateDesc: 'GitHub Releases で新版を確認し、安全な fast-forward 更新とロールバックに対応',
+    btnCheckUpdate: '更新を確認',
+    btnApplyUpdate: '今すぐ更新',
+    linkReleaseNotes: 'リリースノート',
+    lblUpdateEnabled: '自動更新チェックを有効化',
+    hintUpdateEnabled: 'セッション開始時に非同期で軽量チェック',
+    lblUpdateAutoApply: '新版検出時にバックグラウンド自動更新',
+    hintUpdateAutoApply: 'クリーンな Git 作業ツリーのみ自動 fast-forward',
+    lblUpdateInterval: '確認間隔（時間）',
+    lblUpdateRepo: '更新元リポジトリ',
+    updateUpToDate: '最新バージョンです',
+    updateAvailablePrefix: '新版あり: v',
+    updateDirtyWarn: '未コミットの変更があるため自動更新できません',
+    errMcpStale: '実行中の CrossMem MCP サーバーが旧バージョンです。クライアントを再起動するか MCP を再読み込みしてください。',
+    updateNotGitRepo: '現在のインストール先は Git リポジトリではないため自動更新できません。',
+    updatePullFailed: 'Git の fast-forward 取得に失敗しました。ネットワークやブランチ状態を確認してください。',
+    updateInstallRolledBack: 'npm install に失敗したため更新前のバージョンへ自動ロールバックしました。',
+    updateBuildRolledBack: 'npm run build に失敗したため更新前のバージョンへ自動ロールバックしました。',
+    updateCheckFailedPrefix: '更新確認に失敗しました：',
+    formatUpdateAvailable: (latest, current) => `新バージョン v${latest} が利用可能です（現在 v${current}）。「今すぐ更新」を押してください`,
+    formatUpdateDone: (prev, next) => `v${prev} → v${next} に更新しました。AI クライアントを再起動してください`,
     footer: 'CrossMem · Local-First 共有メモリ · 変更は全 3 クライアントに即時反映',
     toastSaved: '設定を保存しました（.bak バックアップ作成済み）',
     toastDoctorOk: '診断完了：すべての主要項目が正常です',

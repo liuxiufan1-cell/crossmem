@@ -57,6 +57,8 @@ describe('CrossMem Dual-Mode Settings Center (MCP App + Local Web UI)', () => {
     expect(html).toContain('CrossMem 设置中心');
     expect(html).toContain('CrossMem Settings');
     expect(html).toContain('CrossMem 設定センター');
+    expect(html).toContain('id="sec-update"');
+    expect(html).toContain('id="btnCheckUpdate"');
   });
 
   it('handles getState, saveConfig (with .bak), saveSecret (without echo), rebuildIndex, and runDoctor', async () => {
@@ -66,6 +68,8 @@ describe('CrossMem Dual-Mode Settings Center (MCP App + Local Web UI)', () => {
     const s1 = await handleUiAction('getState', {}, ctx);
     expect(s1.ok).toBe(true);
     expect((s1 as any).secretsStatus.cloud).toBe(false);
+    expect((s1 as any).version).toBeTruthy();
+    expect((s1 as any).updateStatus.currentVersion).toBe((s1 as any).version);
 
     const saved = await handleUiAction(
       'saveConfig',
@@ -77,12 +81,20 @@ describe('CrossMem Dual-Mode Settings Center (MCP App + Local Web UI)', () => {
           publishableKey: 'demo_pub_key',
           secretName: 'cloud_token',
         },
+        update: {
+          enabled: true,
+          autoApply: true,
+          checkIntervalHours: 12,
+          repo: 'liuxiufan1-cell/crossmem',
+        },
       },
       ctx
     );
     expect(saved.ok).toBe(true);
     expect(existsSync(`${configPath}.bak`)).toBe(true);
     expect((saved as any).config.cloud.enabled).toBe(true);
+    expect((saved as any).config.update.autoApply).toBe(true);
+    expect((saved as any).config.update.checkIntervalHours).toBe(12);
 
     const secretValue = 'demo-secret-value-not-echoed';
     const secRes = await handleUiAction('saveSecret', { name: 'cloud_token', value: secretValue }, ctx);

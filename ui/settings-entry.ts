@@ -13,9 +13,12 @@ type ActionName =
   | 'testCloud'
   | 'testArchive'
   | 'applyClients'
-  | 'runDoctor';
+  | 'runDoctor'
+  | 'checkUpdate'
+  | 'applyUpdate';
 
 interface UiState {
+  version?: string;
   configPath: string;
   configExists: boolean;
   config: {
@@ -45,6 +48,12 @@ interface UiState {
       webdav?: { baseUrl?: string; remoteDir?: string; username?: string; secretName?: string };
       s3?: { endpoint?: string; region?: string; bucket?: string; prefix?: string; secretName?: string };
     };
+    update?: {
+      enabled: boolean;
+      autoApply: boolean;
+      checkIntervalHours: number;
+      repo: string;
+    };
   };
   status: {
     vaultExists: boolean;
@@ -59,6 +68,17 @@ interface UiState {
     googleDrive: boolean;
     webdav: boolean;
     s3: boolean;
+  };
+  updateStatus?: {
+    currentVersion: string;
+    latestVersion?: string;
+    updateAvailable: boolean;
+    releaseUrl?: string;
+    lastCheckedAt?: string;
+    lastUpdatedAt?: string;
+    gitRepo: boolean;
+    workingTreeClean: boolean;
+    currentBranch?: string;
   };
   doctor?: {
     ok: boolean;
@@ -236,6 +256,27 @@ function renderDynamicBadges(state: UiState): void {
   setBadge('badgeGdriveSecret', secretsStatus.googleDrive, dict.secretSaved, dict.secretMissing);
   setBadge('badgeWebdavSecret', secretsStatus.webdav, dict.secretSaved, dict.secretMissing);
   setBadge('badgeS3Secret', secretsStatus.s3, dict.secretSaved, dict.secretMissing);
+
+  const up = state.updateStatus;
+  const ver = up?.currentVersion || state.version || '0.3.1';
+  const verEl = $('badgeVersion');
+  verEl.textContent = `v${ver}`;
+  verEl.className = 'badge ok';
+
+  const upBadge = $('badgeUpdateState');
+  const linkEl = $('updateReleaseLink') as HTMLAnchorElement;
+  if (up?.updateAvailable && up.latestVersion) {
+    upBadge.textContent = `${dict.updateAvailablePrefix}${up.latestVersion}`;
+    upBadge.className = 'badge warn';
+    if (up.releaseUrl) {
+      linkEl.href = up.releaseUrl;
+      linkEl.style.display = 'inline';
+    }
+  } else {
+    upBadge.textContent = dict.updateUpToDate;
+    upBadge.className = 'badge ok';
+    linkEl.style.display = 'none';
+  }
 }
 
 function renderState(state: UiState): void {
@@ -272,6 +313,11 @@ function renderState(state: UiState): void {
   input('s3Region').value = config.coldArchive.s3?.region || 'auto';
   input('s3Bucket').value = config.coldArchive.s3?.bucket || '';
   input('s3Prefix').value = config.coldArchive.s3?.prefix || 'crossmem-cold-archive';
+
+  input('updateEnabled').checked = config.update?.enabled ?? true;
+  input('updateAutoApply').checked = config.update?.autoApply ?? false;
+  input('updateIntervalHours').value = String(config.update?.checkIntervalHours ?? 24);
+  input('updateRepo').value = config.update?.repo || 'liuxiufan1-cell/crossmem';
 
   renderDynamicBadges(state);
   toggleProviderSections();
@@ -333,6 +379,12 @@ function collectConfigPayload(): Record<string, unknown> {
       secretName: input('cloudSecretName').value.trim() || 'cloud_token',
     },
     coldArchive,
+    update: {
+      enabled: input('updateEnabled').checked,
+      autoApply: input('updateAutoApply').checked,
+      checkIntervalHours: Math.max(1, Math.min(720, Number(input('updateIntervalHours').value) || 24)),
+      repo: input('updateRepo').value.trim() || 'liuxiufan1-cell/crossmem',
+    },
   };
 }
 
@@ -353,13 +405,44 @@ function validateConfigDraft(draft: Record<string, any>): string | null {
   return null;
 }
 
+function formatActionError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  if (
+    raw.includes('-32602') ||
+    raw.includes('Invalid option') ||
+    raw.includes('Unsupported action') ||
+    raw.includes('crossmem_ui_action')
+  ) {
+    return t().errMcpStale;
+  }
+  return raw || t().toastOpErr;
+}
+
+function formatUpdateFailure(res: Record<string, any>): string {
+  const dict = t();
+  switch (res.reason) {
+    case 'dirty_working_tree':
+      return dict.updateDirtyWarn;
+    case 'not_git_repo':
+      return dict.updateNotGitRepo;
+    case 'git_pull_failed':
+      return dict.updatePullFailed;
+    case 'npm_install_failed':
+      return dict.updateInstallRolledBack;
+    case 'build_failed':
+      return dict.updateBuildRolledBack;
+    default:
+      return String(res.error || res.message || dict.toastOpErr);
+  }
+}
+
 async function runWithBusy(btnId: string, fn: () => Promise<void>): Promise<void> {
   const btn = document.getElementById(btnId) as HTMLButtonElement | null;
   if (btn) btn.disabled = true;
   try {
     await fn();
   } catch (err) {
-    showToast((err as Error).message || t().toastOpErr, 'err');
+    showToast(formatActionError(err), 'err');
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -407,8 +490,11 @@ function bindEvents(): void {
     setDirty(true);
   });
 
-  for (const el of document.querySelectorAll('input[type="text"], select')) {
+  for (const el of document.querySelectorAll('input[type="text"], input[type="number"], select')) {
     el.addEventListener('input', () => setDirty(true));
+  }
+  for (const id of ['updateEnabled', 'updateAutoApply']) {
+    input(id).addEventListener('change', () => setDirty(true));
   }
 
   $('btnSaveConfig').addEventListener('click', () =>
@@ -521,6 +607,60 @@ function bindEvents(): void {
       showToast(applied.length ? dict.formatClientsApplied(applied) : dict.msgClientsApplied, 'ok');
     })
   );
+
+  $('btnCheckUpdate').addEventListener('click', () =>
+    runWithBusy('btnCheckUpdate', async () => {
+      const dict = t();
+      let res: Record<string, any>;
+      try {
+        res = await callAction('checkUpdate');
+      } catch (err) {
+        const msg = formatActionError(err);
+        setInlineStatus('updateResult', msg, false);
+        showToast(msg, 'err');
+        return;
+      }
+      renderState(res as UiState);
+      if (!res.ok) {
+        const msg = `${dict.updateCheckFailedPrefix}${String(res.error || res.message || dict.toastOpErr)}`;
+        setInlineStatus('updateResult', msg, false);
+        showToast(msg, 'err');
+        return;
+      }
+      const msg = res.updateAvailable && res.latestVersion
+        ? dict.formatUpdateAvailable(String(res.latestVersion), String(res.currentVersion))
+        : `${dict.updateUpToDate} (v${res.currentVersion})`;
+      setInlineStatus('updateResult', msg, true);
+      showToast(msg, 'ok');
+    })
+  );
+
+  $('btnApplyUpdate').addEventListener('click', () =>
+    runWithBusy('btnApplyUpdate', async () => {
+      const dict = t();
+      let res: Record<string, any>;
+      try {
+        res = await callAction('applyUpdate');
+      } catch (err) {
+        const msg = formatActionError(err);
+        setInlineStatus('updateResult', msg, false);
+        showToast(msg, 'err');
+        return;
+      }
+      renderState(res as UiState);
+      if (!res.ok) {
+        const msg = formatUpdateFailure(res);
+        setInlineStatus('updateResult', msg, false);
+        showToast(msg, 'err');
+        return;
+      }
+      const msg = res.updated
+        ? dict.formatUpdateDone(String(res.previousVersion), String(res.newVersion))
+        : `${dict.updateUpToDate} (v${res.newVersion})`;
+      setInlineStatus('updateResult', msg, true);
+      showToast(msg, 'ok');
+    })
+  );
 }
 
 async function init(): Promise<void> {
@@ -528,7 +668,7 @@ async function init(): Promise<void> {
   applyLocale(currentLocale);
 
   if (isMcpApp) {
-    mcpApp = new App({ name: 'CrossMem Settings', version: '0.3.0' }, {});
+    mcpApp = new App({ name: 'CrossMem Settings', version: '0.3.1' }, {});
     mcpApp.ontoolresult = (result: any) => {
       if (result?.structuredContent?.config) {
         renderState(result.structuredContent as UiState);

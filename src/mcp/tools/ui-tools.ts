@@ -3,8 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { loadConfig } from '../../config/loader.js';
+import type { CrossmemConfig } from '../../config/schema.js';
 import { handleUiAction, type UiActionName } from '../../ui/service.js';
-import { errorResult, READ_ONLY_ANNOTATIONS } from '../helpers.js';
+import { checkForUpdate } from '../../updater/service.js';
+import { errorResult, READ_ONLY_ANNOTATIONS, textResult } from '../helpers.js';
 
 export const SETTINGS_UI_URI = 'ui://crossmem/settings.html';
 
@@ -28,7 +31,7 @@ export function loadUiHtml(): string {
   return readFileSync(htmlPath, 'utf8');
 }
 
-export function registerUiTools(server: McpServer): void {
+export function registerUiTools(server: McpServer, config?: CrossmemConfig): void {
   server.registerResource(
     'crossmem-settings-ui',
     SETTINGS_UI_URI,
@@ -107,6 +110,8 @@ export function registerUiTools(server: McpServer): void {
           'testArchive',
           'applyClients',
           'runDoctor',
+          'checkUpdate',
+          'applyUpdate',
         ]),
         payload: z.record(z.string(), z.unknown()).optional(),
       },
@@ -125,6 +130,35 @@ export function registerUiTools(server: McpServer): void {
         };
       } catch (err) {
         return errorResult((err as Error).message);
+      }
+    }
+  );
+
+  server.registerTool(
+    'check_update',
+    {
+      title: 'Check CrossMem Update',
+      description: 'Check GitHub Releases / Tags for a newer CrossMem version.',
+      annotations: READ_ONLY_ANNOTATIONS,
+      inputSchema: {
+        force: z.boolean().optional().describe('Bypass check interval cache and query GitHub immediately'),
+      },
+    },
+    async ({ force }) => {
+      try {
+        const activeConfig = config ?? loadConfig();
+        const res = await checkForUpdate({
+          stateDir: activeConfig.stateDir,
+          repo: activeConfig.update.repo,
+          checkIntervalHours: activeConfig.update.checkIntervalHours,
+          force: force ?? false,
+        });
+        return textResult({
+          ...res,
+          updateCommand: 'npm run update',
+        });
+      } catch (err) {
+        return errorResult(`Failed to check updates: ${(err as Error).message}`);
       }
     }
   );

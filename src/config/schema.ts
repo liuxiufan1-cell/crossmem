@@ -27,6 +27,13 @@ export const handoffConfigSchema = z.object({
   autoTtlHours: z.number().min(1).max(168).default(24),
 });
 
+export const updateConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  autoApply: z.boolean().default(false),
+  checkIntervalHours: z.number().min(1).max(720).default(24),
+  repo: z.string().min(1).default('liuxiufan1-cell/crossmem'),
+});
+
 export const coldArchiveSchema = z.object({
   enabled: z.boolean().default(false),
   provider: z.enum(['none', 'google-drive', 'webdav', 's3', 'local']).default('none'),
@@ -72,10 +79,12 @@ export const crossmemConfigSchema = z.object({
   cloud: cloudConfigSchema.default(() => cloudConfigSchema.parse({})),
   search: searchConfigSchema.default(() => searchConfigSchema.parse({})),
   handoff: handoffConfigSchema.default(() => handoffConfigSchema.parse({})),
+  update: updateConfigSchema.default(() => updateConfigSchema.parse({})),
 });
 
 export type LayoutConfig = z.infer<typeof layoutSchema>;
 export type CloudConfig = z.infer<typeof cloudConfigSchema>;
+export type UpdateConfig = z.infer<typeof updateConfigSchema>;
 export type CrossmemConfig = z.infer<typeof crossmemConfigSchema>;
 export type CrossmemConfigInput = z.input<typeof crossmemConfigSchema>;
 

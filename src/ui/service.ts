@@ -9,6 +9,14 @@ import { createCloudDriveProvider } from '../storage/cloud-drive/factory.js';
 import { atomicWrite } from '../storage/fs-utils.js';
 import { buildLocalIndex, indexDbPath } from '../storage/index-db.js';
 import { defaultSnapshotPath } from '../storage/snapshot.js';
+import {
+  applyUpdate,
+  checkForUpdate,
+  compareSemver,
+  inspectGitRepo,
+  readPackageVersion,
+  readUpdateState,
+} from '../updater/service.js';
 
 export type UiActionName =
   | 'getState'
@@ -18,7 +26,9 @@ export type UiActionName =
   | 'testCloud'
   | 'testArchive'
   | 'applyClients'
-  | 'runDoctor';
+  | 'runDoctor'
+  | 'checkUpdate'
+  | 'applyUpdate';
 
 export interface UiActionContext {
   configPath?: string;
@@ -27,6 +37,7 @@ export interface UiActionContext {
 }
 
 export interface UiStateResponse {
+  version: string;
   configPath: string;
   configExists: boolean;
   config: CrossmemConfig;
@@ -43,6 +54,17 @@ export interface UiStateResponse {
     googleDrive: boolean;
     webdav: boolean;
     s3: boolean;
+  };
+  updateStatus: {
+    currentVersion: string;
+    latestVersion?: string;
+    updateAvailable: boolean;
+    releaseUrl?: string;
+    lastCheckedAt?: string;
+    lastUpdatedAt?: string;
+    gitRepo: boolean;
+    workingTreeClean: boolean;
+    currentBranch?: string;
   };
   doctor: ReturnType<typeof runCliDoctor>;
 }
@@ -79,7 +101,15 @@ async function getUiState(ctx: UiActionContext): Promise<UiStateResponse> {
     stateDir: config.stateDir,
   });
 
+  const currentVersion = readPackageVersion(ctx.repoDir);
+  const cachedUpdate = readUpdateState(config.stateDir);
+  const gitInfo = inspectGitRepo(ctx.repoDir ?? '');
+  const updateAvailable = Boolean(
+    cachedUpdate?.latestVersion && compareSemver(cachedUpdate.latestVersion, currentVersion) > 0
+  );
+
   return {
+    version: currentVersion,
     configPath,
     configExists,
     config,
@@ -96,6 +126,17 @@ async function getUiState(ctx: UiActionContext): Promise<UiStateResponse> {
       googleDrive: hasGdrive,
       webdav: hasWebdav,
       s3: hasS3,
+    },
+    updateStatus: {
+      currentVersion,
+      latestVersion: cachedUpdate?.latestVersion,
+      updateAvailable,
+      releaseUrl: cachedUpdate?.releaseUrl,
+      lastCheckedAt: cachedUpdate?.lastCheckedAt,
+      lastUpdatedAt: cachedUpdate?.lastUpdatedAt,
+      gitRepo: gitInfo.isGitRepo,
+      workingTreeClean: gitInfo.workingTreeClean,
+      currentBranch: gitInfo.currentBranch,
     },
     doctor,
   };
@@ -151,6 +192,9 @@ export async function handleUiAction(
           : {}),
         cloud: nextCloud,
         coldArchive: nextColdArchive,
+        ...(payload.update && typeof payload.update === 'object'
+          ? { update: { ...current.update, ...(payload.update as Record<string, unknown>) } }
+          : {}),
       };
 
       const validated = crossmemConfigSchema.parse(mergedInput);
@@ -314,6 +358,40 @@ export async function handleUiAction(
         stateDir: config.stateDir,
       });
       return { ok: doctor.ok, doctor };
+    }
+
+    case 'checkUpdate': {
+      const { config } = readCurrentConfig(configPath);
+      const result = await checkForUpdate({
+        stateDir: config.stateDir,
+        repoDir: ctx.repoDir,
+        repo: config.update.repo,
+        checkIntervalHours: config.update.checkIntervalHours,
+        force: true,
+      });
+      const nextState = await getUiState(ctx);
+      return {
+        ...result,
+        message: result.ok
+          ? result.updateAvailable
+            ? `发现新版本 v${result.latestVersion}（当前 v${result.currentVersion}）`
+            : `当前已是最新版本 v${result.currentVersion}`
+          : result.error || '检查更新失败',
+        ...nextState,
+      };
+    }
+
+    case 'applyUpdate': {
+      const { config } = readCurrentConfig(configPath);
+      const result = await applyUpdate({
+        stateDir: config.stateDir,
+        repoDir: ctx.repoDir,
+      });
+      const nextState = await getUiState(ctx);
+      return {
+        ...result,
+        ...nextState,
+      };
     }
 
     default:

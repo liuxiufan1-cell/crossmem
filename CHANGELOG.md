@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1] - 2026-12-09
+
+### Added
+- **Auto-Update Engine (`src/updater/service.ts`)**:
+  - Checks GitHub Releases (`releases/latest`) with automatic fallback to repository tags (`tags`), semver comparison (including prerelease tags), and local cache (`update-state.json`).
+  - Safe `applyUpdate` with clean working-tree verification, `git pull --ff-only`, conditional `npm install` (only when `package.json` or `package-lock.json` changed), `npm run build`, and automatic `git reset --hard` rollback on failure.
+- **CLI & MCP Entrypoints**:
+  - Added `npm run update` / `npm run update:check` / `crossmem-update` (`src/cli/update.ts`).
+  - Added `check_update` MCP tool and `checkUpdate` / `applyUpdate` UI actions.
+- **Zero-Blocking SessionStart Check & Visual Settings Card**:
+  - `SessionStart` hook reads local `update-state.json` with zero network blocking, refreshes expired cache in a detached background process, and optionally triggers background auto-apply when `update.autoApply` is enabled on a clean git workspace.
+  - Added **Version & Auto-Update** card in the trilingual (`中文` / `EN` / `日本語`) Settings Center.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

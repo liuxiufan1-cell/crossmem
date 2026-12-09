@@ -1,6 +1,6 @@
 {
   "name": "crossmem",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Cross-client shared memory and personal knowledge plugin for Antigravity, Claude Code, and Codex (Local-First, optional cloud sync and cold archive).",
   "type": "module",
   "main": "dist/src/mcp/server.js",
@@ -8,7 +8,8 @@
     "crossmem-mcp": "dist/src/mcp/server.js",
     "crossmem-hook": "dist/src/hooks/runner.js",
     "crossmem-setup": "dist/src/cli/setup.js",
-    "crossmem-ui": "dist/src/cli/ui-server.js"
+    "crossmem-ui": "dist/src/cli/ui-server.js",
+    "crossmem-update": "dist/src/cli/update.js"
   },
   "scripts": {
     "build": "tsc && node scripts/build-ui.mjs",
@@ -17,6 +18,8 @@
     "setup": "node dist/src/cli/setup.js",
     "doctor": "node dist/src/cli/setup.js --doctor",
     "ui": "node dist/src/cli/ui-server.js",
+    "update": "node dist/src/cli/update.js",
+    "update:check": "node dist/src/cli/update.js --check",
     "mcp": "node dist/src/mcp/server.js",
     "hook": "node dist/src/hooks/runner.js"
   },

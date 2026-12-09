@@ -51,6 +51,7 @@ export function buildConfig(overrides: Partial<CrossmemConfigInput> = {}): Cross
     cloud: overrides.cloud,
     search: overrides.search,
     handoff: overrides.handoff,
+    update: overrides.update,
   };
   return crossmemConfigSchema.parse(merged);
 }
