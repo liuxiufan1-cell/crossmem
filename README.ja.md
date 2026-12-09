@@ -1,124 +1,141 @@
-# CrossMem（マルチクライアント共有メモリ＆ナレッジベース）
+<div align="center">
+  <img src="assets/logo.svg" width="76" height="76" alt="CrossMem Logo" />
+  <h1>CrossMem</h1>
+  <p><strong>Local-First マルチクライアント共有メモリ＆ナレッジベースプラグイン</strong></p>
+  <p>常駐プロセス不要の自動メモリループ、Obsidian 2 分割管理、SQLite FTS5 + CJK 検索、3 言語ビジュアル設定 UI、任意の Supabase 同期＆クラウド直結アーカイブ</p>
+  <p>v0.3.0 | MIT License | Antigravity / Claude Code / Codex | Node.js &gt;= 22.5 | Windows / macOS / Linux</p>
+  <p><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <strong>日本語</strong></p>
+  <p>
+    <a href="#プレビュー">プレビュー</a> |
+    <a href="#主な機能">主な機能</a> |
+    <a href="#クイック導入">クイック導入</a> |
+    <a href="#ツール一覧">20 種類のツール</a> |
+    <a href="#faq">FAQ</a> |
+    <a href="#セキュリティ">セキュリティ</a>
+  </p>
+</div>
 
-[English](README.md) | [简体中文](README.zh-CN.md) | 日本語
+<p align="center">
+  <img src="docs/images/hero-settings.svg" alt="CrossMem ビジュアル設定センター" width="100%" />
+</p>
 
-**Antigravity**・**Claude Code**・**Codex** 向けの **Local-First（ローカル優先）・Python 不要** の共有メモリ＆ナレッジベース MCP プラグインです。  
-ノート・検索インデックス・要約メモリはすべて自分の PC 内に保存され、**常駐プロセス不要**・**オフライン動作可能**・クライアントを切り替えても会話の文脈が途切れません。
+> Local-First・Python 不要。ノート・全文検索インデックス・要約メモリはすべて自分の PC 内に保存され、**Antigravity**・**Claude Code**・**Codex** を切り替えても文脈が途切れません。
 
 ---
 
-## 解決できる課題
+<h2 id="プレビュー">UI とアーキテクチャのプレビュー</h2>
 
-1. **クライアントを変えても記憶が途切れない**：Codex で進めた作業、Claude Code で調べたエラー、Antigravity でまとめた結論が毎ターン自動で要約保存され、別のクライアントで新規チャットを開いても自動で引き継がれます。
-2. **大量のノートでもコンテキストを圧迫しない**：内蔵 SQLite FTS5 検索と文字数制限（トランケーション）により、必要な抜粋だけをモデルへ渡します。
-3. **データを 100% 自分の手元に保持**：Markdown・インデックス・メモリはローカル完結でサーバー維持費ゼロ。Supabase 同期やクラウドドライブへのコールドアーカイブは**任意機能**として必要な時だけ利用できます。
+<table>
+  <tr>
+    <th width="50%">3 階層プログレッシブストレージ</th>
+    <th width="50%">常駐プロセス不要の 3 クライアント連携</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/images/card-architecture.svg" alt="3 階層ストレージ" width="100%" />
+      <p>ホット層は 100% ローカル（Obsidian + SQLite FTS5）。任意の Supabase ウォーム層は精製カードと統計のみ同期し、コールド層で Google Drive / WebDAV / S3 へ保存できます。</p>
+    </td>
+    <td>
+      <img src="docs/images/card-lifecycle.svg" alt="ライフサイクルループ" width="100%" />
+      <p><code>SessionStart</code>・<code>PreInvocation</code>・<code>Stop</code> フックにより毎ターン自動で機密マスキングと要約を行い、3 端末間で記憶を共有します。</p>
+    </td>
+  </tr>
+  <tr>
+    <th>Obsidian 2 分割 Vault 構成</th>
+    <th>デュアルモード UI ＆ ワンコマンド導入</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/images/card-two-zone.svg" alt="Obsidian 2 分割構成" width="100%" />
+      <p><code>00_AI知識ベース/</code>（折りたたんで AI に任せる領域）と <code>01_マイスペース/</code>（人間が読む要約と手書きメモ）を明確に分離します。</p>
+    </td>
+    <td>
+      <img src="docs/images/card-clients.svg" alt="クライアント連携と簡単導入" width="100%" />
+      <p>Antigravity ではサイドバーに MCP App として埋め込み表示、Claude Code / Codex では <code>npm run ui</code> で同一の 3 言語設定画面をブラウザ起動できます。</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## 実装済み機能と 20 種類の MCP ツール一覧
-
-### 主な機能
+<h2 id="主な機能">実装済み機能</h2>
 
 1. **常駐プロセス不要の 3 クライアント自動メモリループ**
-   - `SessionStart`：現在のプロジェクトを自動識別（新規プロジェクトは自動でプロフィールカードを作成）し、直近の要約メモリと引き継ぎ情報を注入します。
-   - `PreInvocation / UserPromptSubmit`：重複プロンプトを除外し、ローカルのナレッジカードと要約履歴を自動検索して背景情報を注入します。
-   - `Stop`：毎ターンの終了時に秘密鍵やトークンを自動マスキングし、「目的・結論・変更ファイル」を抽出して共有 `session-memories.db` に保存します。
+   - `SessionStart`：プロジェクトを自動識別（新規は自動プロフィール作成）し、直近の要約メモリと引き継ぎを注入。
+   - `PreInvocation / UserPromptSubmit`：重複除外した上でローカルカードと要約履歴を検索し、背景情報を自動注入。
+   - `Stop`：秘密鍵・トークンをマスキングした上で「目的・結論・変更ファイル」を `session-memories.db` に保存。
 2. **Obsidian 2 分割管理と編集前自動バックアップ**
-   - 任意の Obsidian Vault に対応。`verified > handbook > unverified` の信頼度順でランキングし、`archived` ノートを検索対象から隔離します。
-   - `write_note` 実行時は編集前スナップショットを自動保存し、インデックスを更新します。日本語・中国語の 2 文字短語 3 層検索および多言語同義語展開に対応。
-3. **プロジェクト単位の引き継ぎ（Handoff）**
-   - 有効期限（TTL）と重複消費防止機能を備えたプロジェクト別引き継ぎデータを保存できます。
-4. **ChatGPT エクスポート ZIP のオフライン高速検索**
-   - ChatGPT 公式エクスポート `.zip` から画像等の重いデータを除外し、テキストの Q&A だけを軽量な `conv-turns.jsonl.gz` に圧縮してオフライン検索できます。
-5. **任意：Supabase 同期＆クラウドドライブ直結アーカイブ**
-   - **Supabase（ウォーム層・任意）**：精製済みナレッジカードと学習・呼び出し統計のみを許可リスト方式 RPC で同期。
-   - **コールドアーカイブ（任意）**：**Google Drive API v3**（レジューム対応分割アップロード）、**WebDAV**（Nextcloud / Alist / NAS）、**S3 / Cloudflare R2**（純 Node.js SigV4）、ローカルディレクトリに対応。SHA-256 検証と認証情報ファイルの自動ブロックを備えています。
+   - `verified &gt; handbook &gt; unverified` の信頼度順ランキングと `archived` 隔離に対応。`write_note` 実行前に自動でスナップショットを保存します。
+3. **3 言語ビジュアル設定センター（`中文` / `EN` / `日本語`）**
+   - Antigravity の公式 MCP App（`ui://crossmem/settings.html`）または `npm run ui`（`127.0.0.1` + CSRF 保護）から利用可能。未保存設定のリアルタイム接続テストと暗号化トークン保存に対応。
+4. **ChatGPT エクスポート ZIP 検索＆クラウドドライブ直結**
+   - ChatGPT 公式エクスポート `.zip` を軽量なテキスト Q&amp;A（`conv-turns.jsonl.gz`）に圧縮してオフライン検索でき、Google Drive API v3 / WebDAV / S3 / R2 へも直接アーカイブできます。
 
 ---
 
-### 20 種類の MCP ツール早見表
+<h2 id="クイック導入">動作要件とインストール方法</h2>
 
-| 分類 | ツール名 | 役割 |
+### 動作要件（前提条件）
+
+| 項目 | 要件 | 補足 |
 | --- | --- | --- |
-| **検索・履歴** | `search_knowledge` | ローカル FTS5 検索（同義語・信頼度順対応、任意で Supabase 連携） |
-| **検索・履歴** | `search_history` | 圧縮済み ChatGPT 会話履歴スナップショットのオフライン検索 |
-| **ノート管理** | `list_notes` | Vault 内のノートパス一覧を取得 |
-| **ノート管理** | `read_note` | 指定ノートの本文とメタデータを読み取り |
-| **ノート管理** | `write_note` | ノート作成・更新（編集前スナップショット自動保存＋インデックス更新） |
-| **ノート管理** | `verify_note` | `unverified` カードを `verified` に昇格し検索優先度を上げる |
-| **ノート管理** | `ingest_note` | 会話から抽出した知識をカテゴリ別に保存 |
-| **復習支援** | `generate_review_quiz` | 学習分野のバランスを取りながら復習クイズを生成 |
-| **共有メモリ** | `search_memories` | プロジェクトやキーワードで 3 端末共有の要約メモリを検索 |
-| **共有メモリ** | `save_memory` | 3 端末で共有するプロジェクト要約メモリを手動保存 |
-| **引き継ぎ** | `handoff_save` | 現在のプロジェクトの引き継ぎメモ（目標・進捗・次の手順）を保存 |
-| **引き継ぎ** | `handoff_load` | 現在のプロジェクトの最新引き継ぎメモを読み込み |
-| **保守・取込** | `rebuild_index` | ノートと会話スナップショットからローカル SQLite FTS5 を再構築 |
-| **保守・取込** | `import_snapshot` | ChatGPT エクスポート `.zip` をローカル軽量スナップショットへ統合 |
-| **クラウド同期** | `cloud_sync_note` | 単一ノートをオンデマンドで Supabase へ同期 |
-| **アーカイブ** | `archive_test` | コールドアーカイブ先（ローカル／クラウドドライブ）の接続テスト |
-| **アーカイブ** | `archive_list` | アーカイブ済みファイルの一覧表示 |
-| **アーカイブ** | `archive_file` | 大容量ファイルを SHA-256 付きでアーカイブ（機密ファイルは自動拒否） |
-| **アーカイブ** | `archive_download` | アーカイブ済みファイルを名前またはチェックサムで取得 |
-| **状態確認** | `system_status` | ローカル Vault・インデックス・スナップショット・クラウドの状態を一括確認 |
+| **ランタイム（必須）** | **Node.js `>= 22.5.0`** | 組み込み `node:sqlite` を使用。`node -v` で確認し、不足時は [nodejs.org](https://nodejs.org/) から LTS を導入 |
+| **Git（必須）** | **Git** | `git --version` で確認。未導入時は [git-scm.com](https://git-scm.com/) から導入 |
+| **AI クライアント（1 つ以上）** | **Antigravity / Claude Code / Codex** | AI クライアント側で動作します（Obsidian プラグインは不要） |
+| **追加コストなし** | Python / Docker / 有料 API キー不要 | 常駐プロセスゼロ・ローカル完結。Obsidian・Supabase・クラウドドライブは任意 |
 
 ---
 
-## 推奨 Obsidian 2 分割構成
+### 方法 1：AI Agent による自動インストール（推奨・コマンド不要）
 
-```text
-YourVault/
-├── 00_AI知識ベース/    # AI 専用エリア（Obsidian のサイドバーでは折りたたむ）
-│   ├── cards/          # アトミックなナレッジカード
-│   ├── inbox/          # 未整理の受信トレイ
-│   ├── index/          # ナビゲーション・自動生成インデックス
-│   └── templates/      # 自動生成用テンプレート
-└── 01_マイスペース/    # 人間が読む・書くエリア
-    ├── ホーム.md
-    ├── 要約ハンドブック/ # 分野別の整理済み要約
-    ├── マイノート/       # 日常の手書きメモ（検索時の優先重み高）
-    └── プロジェクト学習/ # プロジェクト記録・復習計画
-```
+以下のメッセージを **Antigravity**・**Claude Code**・**Codex** にそのまま送信するだけで、環境確認からビルド・接続設定まで自動完了します：
+
+> https://github.com/liuxiufan1-cell/crossmem/blob/main/docs/INSTALL_AGENT.md の手順に従って CrossMem をこの PC にインストール・設定してください（Obsidian Vault パスは `<任意またはデフォルト>`、対象クライアントは `Antigravity / Claude Code / Codex`）。
 
 ---
 
-## ワンコマンド簡単インストール（3 行で完了）
+### 方法 2：PowerShell ワンクリック導入（Windows・PowerShell 5.1 対応）
 
-> 前提：**Node.js `>= 22.5.0`**（[nodejs.org](https://nodejs.org/)）と **Git**（[git-scm.com](https://git-scm.com/)）をインストール済みであること。ターミナルで以下を実行するだけで、ビルド・Vault 作成・設定・3 クライアント登録まで自動完了します：
+**PowerShell** を開いて以下を実行します：
 
-```bash
-git clone https://github.com/liuxiufan1-cell/crossmem.git
-cd crossmem
-npm install && npm run build && npm run setup
+```powershell
+irm https://raw.githubusercontent.com/liuxiufan1-cell/crossmem/main/install.ps1 | iex
 ```
 
-### `npm run setup` が自動で行うこと
-1. `~/.crossmem/vault` に推奨の **Obsidian 2 分割構成** と `Home.md` を作成（既存ノートは上書きしません）。
-2. `~/.crossmem/state/config.json` にローカル設定を生成し、初期 SQLite FTS5 インデックスを構築。
-3. **Antigravity**・**Claude Code**・**Codex** のプラグインとライフサイクルフックを安全に設定（既存ファイル変更時は自動で `.bak` バックアップを作成）。
+<details>
+<summary>PowerShell ステップ別コマンド（&amp;&amp; 不使用） / macOS・Linux 版</summary>
 
-### 便利なオプションと診断コマンド
+**Windows PowerShell（ステップ別）：**
+```powershell
+git clone --depth 1 https://github.com/liuxiufan1-cell/crossmem.git "$HOME\.crossmem\app"
+cd "$HOME\.crossmem\app"
+npm install
+npm run build
+node dist/src/cli/setup.js --vault "$HOME\.crossmem\vault" --clients antigravity,claude,codex
+```
 
+**macOS / Linux：**
 ```bash
-# 既存の Obsidian Vault を指定し、特定クライアントのみ導入
-npm run setup -- --vault "D:/MyVault" --clients antigravity,codex
+curl -fsSL https://raw.githubusercontent.com/liuxiufan1-cell/crossmem/main/install.sh | bash
+```
 
-# ファイルを書き込まず変更内容だけプレビュー
-npm run setup -- --dry-run
+</details>
 
+### 診断＆ビジュアル設定センター
+
+```powershell
 # 環境・インデックス・3 クライアント接続の一括診断
 npm run doctor
-```
 
-### 10 秒で動作確認
-1. 設定した AI クライアントを**完全に再起動**します。
-2. 新しいチャットで *「crossmem の `system_status` を実行して」* と送ります。
-3. `"vaultDirExists": true` が返れば導入完了です！
+# 3 言語対応のビジュアル設定センターを開く（Antigravity ではサイドバーの CrossMem Settings からも起動可）
+npm run ui
+```
 
 <details>
 <summary>上級者向け：手動で JSON / TOML を設定する（クリックして展開）</summary>
 
 1. [config.example.json](config.example.json) を `~/.crossmem/config.json` にコピーし、`vaultDir` / `stateDir` を変更します（Windows パスは `/` 区切り）。
-2. **Antigravity**：`~/.gemini/config/plugins/crossmem/` に `plugin.json`・`mcp_config.json`・`hooks.json` を配置します。
+2. **Antigravity**：`~/.gemini/config/plugins/crossmem/` に `plugin.json`・`mcp_config.json`・`hooks.json`・`assets/logo.svg` を配置します。
 3. **Claude Code**：[plugin/.mcp.example.json](plugin/.mcp.example.json) → `plugin/.mcp.json`、[plugin/hooks/hooks.example.json](plugin/hooks/hooks.example.json) → `plugin/hooks/hooks.json` を作成し、`~/.claude/settings.json` に登録します。
 4. **Codex**：[plugin/.codex-plugin/mcp.example.json](plugin/.codex-plugin/mcp.example.json) → `plugin/.codex-plugin/mcp.json`、[plugin/hooks/codex-hooks.example.json](plugin/hooks/codex-hooks.example.json) → `plugin/hooks/codex-hooks.json` を作成し、`~/.codex/config.toml` に追記します。
 
@@ -126,29 +143,47 @@ npm run doctor
 
 ---
 
-## よくあるエラーと対処法（FAQ）
+<h2 id="ツール一覧">20 種類の MCP ツール一覧</h2>
 
-| エラー内容 | 原因 | 対処法 |
+| 分類 | ツール名 | 役割 |
 | --- | --- | --- |
-| `Cannot find module '.../dist/src/mcp/server.js'` | ビルド忘れ、またはパス間違い | `crossmem` フォルダで `npm run build` を実行し、`dist` のパスを確認 |
-| `Cannot find module 'node:sqlite'` | Node.js が 22.5.0 未満 | Node.js を `v22.5.0` 以上にアップデートしてクライアントを再起動 |
-| 起動時の JSON SyntaxError | Windows パスに `\` を使っている | JSON 内の `\` をすべて `/` に置換 |
-| GUI クライアントで `node` が見つからない | GUI アプリの PATH に Node がない | `"command": "node"` を `"C:/Program Files/nodejs/node.exe"` に変更 |
+| **検索・履歴** | `search_knowledge` | ローカル FTS5 検索（同義語・信頼度順、任意で Supabase 連携） |
+| **検索・履歴** | `search_history` | 圧縮済み ChatGPT 会話履歴スナップショットのオフライン検索 |
+| **ノート管理** | `list_notes` | Vault 内のノートパス一覧を取得 |
+| **ノート管理** | `read_note` | 指定ノートの本文とメタデータを読み取り |
+| **ノート管理** | `write_note` | ノート作成・更新（編集前スナップショット保存＋インデックス更新） |
+| **ノート管理** | `verify_note` | `unverified` カードを `verified` に昇格 |
+| **ノート管理** | `ingest_note` | 会話から抽出した知識をカテゴリ別に保存 |
+| **復習支援** | `generate_review_quiz` | 学習分野のバランスを取りながら復習クイズを生成 |
+| **共有メモリ** | `search_memories` | プロジェクトやキーワードで 3 端末共有の要約メモリを検索 |
+| **共有メモリ** | `save_memory` | 3 端末で共有するプロジェクト要約メモリを手動保存 |
+| **引き継ぎ** | `handoff_save` | 現在のプロジェクトの引き継ぎメモを保存 |
+| **引き継ぎ** | `handoff_load` | 現在のプロジェクトの最新引き継ぎメモを読み込み |
+| **保守・取込** | `rebuild_index` | ノートと履歴スナップショットからローカル FTS5 を再構築 |
+| **保守・取込** | `import_snapshot` | ChatGPT エクスポート `.zip` を軽量スナップショットへ統合 |
+| **クラウド同期** | `cloud_sync_note` | 単一ノートをオンデマンドで Supabase へ同期 |
+| **アーカイブ** | `archive_test` | コールドアーカイブ先の接続テスト |
+| **アーカイブ** | `archive_list` | アーカイブ済みファイルの一覧表示 |
+| **アーカイブ** | `archive_file` | 大容量ファイルを SHA-256 付きでアーカイブ（機密ファイルは自動拒否） |
+| **アーカイブ** | `archive_download` | アーカイブ済みファイルを名前またはチェックサムで取得 |
+| **UI・状態** | `open_crossmem_settings` / `system_status` | 設定画面を開く / ローカル・アーカイブ・クラウド状態の一括確認 |
 
 ---
 
-## 任意のクラウド連携・セキュリティ・開発コマンド
+<h2 id="faq">よくあるエラーと対処法（FAQ）</h2>
 
-- **クラウド連携**：[config.example.json](config.example.json) を参考に `coldArchive` や `cloud` を有効化できます。認証情報は `SecretStore`（Windows DPAPI または環境変数）で管理し、**`config.json` に平文トークンを書かないでください**。
-- **自動マスキング**：`Stop` フックと引き継ぎ保存時に、秘密鍵や API キーを自動で除去します。
+| エラー内容 | 原因 | 対処法 |
+| --- | --- | --- |
+| `Cannot find module '.../dist/src/mcp/server.js'` | ビルド忘れ、またはパス間違い | `crossmem` フォルダで `npm run build` を実行 |
+| `Cannot find module 'node:sqlite'` | Node.js が 22.5.0 未満 | Node.js を `v22.5.0` 以上にアップデートして再起動 |
+| 起動時の JSON SyntaxError | Windows パスに `\` を使用 | JSON 内の `\` をすべて `/` に置換 |
+| GUI で `node` が見つからない | GUI アプリの PATH に Node がない | `C:/Program Files/nodejs/node.exe` など絶対パスを指定 |
 
-```bash
-npm install
-npm run typecheck
-npm run build
-npm test
-```
+---
 
-## License
+<h2 id="セキュリティ">セキュリティ・開発・ライセンス</h2>
 
-[MIT](LICENSE)
+- **認証情報の分離**：`SecretStore`（Windows DPAPI / 環境変数）でローカル暗号化し、UI 専用ツールは `visibility: ['app']` で AI モデルから隔離。
+- **自動マスキング**：`Stop` フックおよび引き継ぎ保存時に秘密鍵やトークンを自動除去。
+- **開発コマンド**：`npm install && npm run typecheck && npm run build && npm test`
+- **ライセンス**：[MIT](LICENSE) · 変更履歴は [CHANGELOG.md](CHANGELOG.md) をご覧ください。

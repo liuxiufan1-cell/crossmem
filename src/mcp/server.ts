@@ -10,6 +10,7 @@ import { registerHandoffTools } from './tools/handoff-tools.js';
 import { registerKnowledgeTools } from './tools/knowledge-tools.js';
 import { registerMemoryTools } from './tools/memory-tools.js';
 import { registerSearchTools } from './tools/search-tools.js';
+import { registerUiTools } from './tools/ui-tools.js';
 
 export function createCrossmemServer() {
   const config = loadConfig();
@@ -23,6 +24,7 @@ export function createCrossmemServer() {
   registerMemoryTools(server, config);
   registerHandoffTools(server, config);
   registerArchiveTools(server, config, cloud, cloudDrive);
+  registerUiTools(server);
 
   return server;
 }

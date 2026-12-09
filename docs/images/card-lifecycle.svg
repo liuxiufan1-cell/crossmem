@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" fill="none">
+  <rect width="640" height="380" rx="16" fill="#0E131A" stroke="#253042" stroke-width="2"/>
+  <text x="28" y="40" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Zero-Daemon Three-Client Lifecycle Loop</text>
+
+  <!-- Step 1 -->
+  <rect x="28" y="68" width="176" height="168" rx="12" fill="#141C27" stroke="#7C6CF6" stroke-opacity="0.55"/>
+  <text x="44" y="96" fill="#A59BFF" font-family="ui-monospace, monospace" font-size="12" font-weight="700">1. SessionStart</text>
+  <text x="44" y="124" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Auto-Profile &amp; Recall</text>
+  <text x="44" y="150" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">Detects project folder,</text>
+  <text x="44" y="168" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">injects recent memory</text>
+  <text x="44" y="186" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">&amp; active handoff.</text>
+
+  <!-- Arrow 1->2 -->
+  <path d="M210 152 H226" stroke="#7C6CF6" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Step 2 -->
+  <rect x="232" y="68" width="176" height="168" rx="12" fill="#141C27" stroke="#38BDF8" stroke-opacity="0.55"/>
+  <text x="248" y="96" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="12" font-weight="700">2. PreInvocation</text>
+  <text x="248" y="124" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Smart Context</text>
+  <text x="248" y="150" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">Deduplicates prompt,</text>
+  <text x="248" y="168" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">queries FTS5 + history</text>
+  <text x="248" y="186" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">within token budget.</text>
+
+  <!-- Arrow 2->3 -->
+  <path d="M414 152 H430" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Step 3 -->
+  <rect x="436" y="68" width="176" height="168" rx="12" fill="#141C27" stroke="#34D399" stroke-opacity="0.55"/>
+  <text x="452" y="96" fill="#6EE7B7" font-family="ui-monospace, monospace" font-size="12" font-weight="700">3. Stop Hook</text>
+  <text x="452" y="124" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Distill &amp; Redact</text>
+  <text x="452" y="150" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">Strips API keys/tokens,</text>
+  <text x="452" y="168" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">saves goal &amp; outcome to</text>
+  <text x="452" y="186" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">shared SQLite DB.</text>
+
+  <!-- Shared Bus -->
+  <rect x="28" y="262" width="584" height="90" rx="12" fill="#121A24" stroke="#2D3A4E"/>
+  <text x="320" y="294" text-anchor="middle" fill="#E6EDF3" font-family="ui-monospace, monospace" font-size="13" font-weight="700">session-memories.db + handoff-latest.json</text>
+  <text x="320" y="324" text-anchor="middle" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Antigravity  ↔  Claude Code  ↔  Codex (Zero Manual Reminders)</text>
+</svg>

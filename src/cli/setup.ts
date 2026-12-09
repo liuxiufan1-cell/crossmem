@@ -166,6 +166,15 @@ function installAntigravity(
     createdPaths.push(dstSkill);
   }
 
+  const srcLogo = join(repoDir, 'assets', 'logo.svg');
+  const dstLogo = join(pluginDir, 'assets', 'logo.svg');
+  if (existsSync(srcLogo)) {
+    ensureDir(dirname(dstLogo), dryRun, createdPaths);
+    backupIfExists(dstLogo, dryRun, backups);
+    if (!dryRun) copyFileSync(srcLogo, dstLogo);
+    createdPaths.push(dstLogo);
+  }
+
   writeJsonFile(
     join(pluginDir, 'mcp_config.json'),
     {

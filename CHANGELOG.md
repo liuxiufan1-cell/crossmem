@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-12-09
+
+### Added
+- **Dual-Mode Visual Settings Center (MCP App + Local Web UI)**:
+  - **Standard MCP App (`ui://crossmem/settings.html`)**: Embedded sidebar & global view (`open_crossmem_settings`) for Antigravity and `SEP-1865`-compatible clients, backed by an app-only `crossmem_ui_action` tool (`visibility: ['app']`) so secrets never enter model context.
+  - **Local Web Settings Center (`npm run ui` / `crossmem-ui`)**: Loopback `127.0.0.1` server with per-session CSRF token protection for Codex, Claude Code, and Antigravity.
+  - **Trilingual UI (`中文` / `EN` / `日本語`)**: Instant top-bar language switcher with automatic locale detection.
+  - **Live Draft Testing & Local Secret Encryption**: Test unsaved Supabase / Cold Archive drafts directly from the UI and encrypt tokens locally via `SecretStore`.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

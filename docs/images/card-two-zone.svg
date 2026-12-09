@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" fill="none">
+  <rect width="640" height="380" rx="16" fill="#0E131A" stroke="#253042" stroke-width="2"/>
+  <text x="28" y="40" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Recommended Two-Zone Obsidian Vault</text>
+
+  <!-- AI Zone -->
+  <rect x="28" y="64" width="282" height="288" rx="12" fill="#141C27" stroke="#7C6CF6" stroke-opacity="0.55" stroke-dasharray="5 4"/>
+  <circle cx="48" cy="92" r="5" fill="#7C6CF6"/>
+  <text x="62" y="97" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="14" font-weight="700">00_AI_Knowledge/</text>
+  <text x="48" y="120" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">Collapse in sidebar · AI full read/write</text>
+  <rect x="46" y="138" width="246" height="42" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="60" y="164" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="12">cards/       (atomic notes)</text>
+  <rect x="46" y="190" width="246" height="42" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="60" y="216" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="12">inbox/       (incoming queue)</text>
+  <rect x="46" y="242" width="246" height="42" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="60" y="268" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="12">index/       (machine nav)</text>
+  <rect x="46" y="294" width="246" height="42" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="60" y="320" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="12">templates/   (auto-profiles)</text>
+
+  <!-- Human Zone -->
+  <rect x="330" y="64" width="282" height="288" rx="12" fill="#141C27" stroke="#34D399" stroke-opacity="0.55"/>
+  <circle cx="350" cy="92" r="5" fill="#34D399"/>
+  <text x="364" y="97" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="14" font-weight="700">01_My_Space/</text>
+  <text x="350" y="120" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="11.5">Clean reading &amp; high-priority notes</text>
+  <rect x="348" y="138" width="246" height="42" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="362" y="164" fill="#6EE7B7" font-family="ui-monospace, monospace" font-size="12">Home.md      (clean entry)</text>
+  <rect x="348" y="190" width="246" height="42" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="362" y="216" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="12">summaries/   (domain guides)</text>
+  <rect x="348" y="242" width="246" height="42" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="362" y="268" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="12">notes/       (handwritten)</text>
+  <rect x="348" y="294" width="246" height="42" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="362" y="320" fill="#CBD5E1" font-family="ui-monospace, monospace" font-size="12">tracking/    (projects &amp; study)</text>
+</svg>

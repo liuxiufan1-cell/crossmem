@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" fill="none">
+  <defs>
+    <linearGradient id="bg-g" x1="0" y1="0" x2="1200" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B0F14"/>
+      <stop offset="100%" stop-color="#111824"/>
+    </linearGradient>
+    <linearGradient id="brand-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7C6CF6"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.12" cy="0.05" r="0.55">
+      <stop offset="0%" stop-color="#7C6CF6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#7C6CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.92" cy="0.1" r="0.45">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="640" rx="20" fill="url(#bg-g)"/>
+  <rect width="1200" height="640" rx="20" fill="url(#glow1)"/>
+  <rect width="1200" height="640" rx="20" fill="url(#glow2)"/>
+  <rect x="1" y="1" width="1198" height="638" rx="19" stroke="#263140" stroke-width="2"/>
+
+  <!-- Hero Top Bar -->
+  <rect x="44" y="34" width="1112" height="86" rx="16" fill="#131B26" stroke="#293548"/>
+  <rect x="64" y="55" width="44" height="44" rx="12" fill="url(#brand-g)"/>
+  <circle cx="86" cy="77" r="11" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="45 18"/>
+  <circle cx="86" cy="77" r="4" fill="#FFFFFF"/>
+  <text x="124" y="73" fill="#E6EDF3" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">CrossMem Settings Center</text>
+  <rect x="364" y="56" width="142" height="22" rx="11" fill="#7C6CF6" fill-opacity="0.16" stroke="#7C6CF6" stroke-opacity="0.4"/>
+  <text x="435" y="71" text-anchor="middle" fill="#A59BFF" font-family="system-ui, sans-serif" font-size="11" font-weight="600">MCP App / Local Web UI</text>
+  <text x="124" y="96" fill="#7F8EA3" font-family="ui-monospace, monospace" font-size="12">~/.crossmem/state/config.json</text>
+
+  <!-- Language Switcher & Action Buttons -->
+  <rect x="690" y="61" width="152" height="32" rx="9" fill="#0D1219" stroke="#2D3A4D"/>
+  <rect x="694" y="65" width="44" height="24" rx="6" fill="#7C6CF6"/>
+  <text x="716" y="81" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">中文</text>
+  <text x="762" y="81" text-anchor="middle" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">EN</text>
+  <text x="812" y="81" text-anchor="middle" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">日本語</text>
+
+  <rect x="854" y="61" width="84" height="32" rx="9" fill="#182230" stroke="#303E52"/>
+  <text x="896" y="81" text-anchor="middle" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Doctor</text>
+  <rect x="948" y="61" width="96" height="32" rx="9" fill="#182230" stroke="#303E52"/>
+  <text x="996" y="81" text-anchor="middle" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12" font-weight="600">Rebuild</text>
+  <rect x="1054" y="61" width="84" height="32" rx="9" fill="url(#brand-g)"/>
+  <text x="1096" y="81" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Save</text>
+
+  <!-- 4 Stat Cards -->
+  <rect x="44" y="138" width="264" height="68" rx="14" fill="#121821" stroke="#253042"/>
+  <text x="64" y="164" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="12">Obsidian Vault</text>
+  <rect x="64" y="174" width="112" height="22" rx="11" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.35"/>
+  <text x="120" y="189" text-anchor="middle" fill="#34D399" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Obsidian Ready</text>
+
+  <rect x="326" y="138" width="264" height="68" rx="14" fill="#121821" stroke="#253042"/>
+  <text x="346" y="164" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="12">Local FTS5 Index</text>
+  <rect x="346" y="174" width="124" height="22" rx="11" fill="#38BDF8" fill-opacity="0.14" stroke="#38BDF8" stroke-opacity="0.35"/>
+  <text x="408" y="189" text-anchor="middle" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="11" font-weight="600">FTS5 Index Ready</text>
+
+  <rect x="608" y="138" width="264" height="68" rx="14" fill="#121821" stroke="#253042"/>
+  <text x="628" y="164" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="12">Cloud Database</text>
+  <rect x="628" y="174" width="126" height="22" rx="11" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-opacity="0.35"/>
+  <text x="691" y="189" text-anchor="middle" fill="#34D399" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Supabase Enabled</text>
+
+  <rect x="890" y="138" width="266" height="68" rx="14" fill="#121821" stroke="#253042"/>
+  <text x="910" y="164" fill="#8B98A7" font-family="system-ui, sans-serif" font-size="12">Cold Archive</text>
+  <rect x="910" y="174" width="134" height="22" rx="11" fill="#7C6CF6" fill-opacity="0.16" stroke="#7C6CF6" stroke-opacity="0.38"/>
+  <text x="977" y="189" text-anchor="middle" fill="#A59BFF" font-family="system-ui, sans-serif" font-size="11" font-weight="600">Google Drive / S3</text>
+
+  <!-- Left Sidebar Nav -->
+  <rect x="44" y="224" width="210" height="194" rx="14" fill="#121821" stroke="#253042"/>
+  <rect x="56" y="238" width="186" height="38" rx="9" fill="#7C6CF6" fill-opacity="0.16"/>
+  <text x="74" y="262" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="13" font-weight="600">1. Vault &amp; Layout</text>
+  <text x="74" y="304" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="13" font-weight="600">2. Cloud Database</text>
+  <text x="74" y="346" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="13" font-weight="600">3. Cold Archive</text>
+  <text x="74" y="388" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="13" font-weight="600">4. Clients &amp; Doctor</text>
+
+  <!-- Main Panel: Two-Zone Obsidian Card -->
+  <rect x="274" y="224" width="882" height="226" rx="14" fill="#121821" stroke="#253042"/>
+  <text x="296" y="256" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="15" font-weight="700">Obsidian Vault &amp; Two-Zone Layout</text>
+  <text x="296" y="276" fill="#7F8EA3" font-family="system-ui, sans-serif" font-size="12">Local hot layer: notes, SQLite FTS5 index, and distilled session memories</text>
+  <line x1="274" y1="290" x2="1156" y2="290" stroke="#222C3C"/>
+
+  <!-- Left Dashed Zone: AI -->
+  <rect x="296" y="308" width="408" height="122" rx="12" fill="#0E131A" stroke="#2E3B4E" stroke-dasharray="5 4"/>
+  <circle cx="316" cy="330" r="4.5" fill="#7C6CF6"/>
+  <text x="328" y="334" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">AI Zone (Collapse in Obsidian)</text>
+  <rect x="314" y="350" width="372" height="30" rx="7" fill="#151D28" stroke="#2A3648"/>
+  <text x="326" y="369" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12">00_AI_Knowledge/cards</text>
+  <rect x="314" y="388" width="372" height="30" rx="7" fill="#151D28" stroke="#2A3648"/>
+  <text x="326" y="407" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12">00_AI_Knowledge/inbox</text>
+
+  <!-- Right Dashed Zone: Human -->
+  <rect x="722" y="308" width="412" height="122" rx="12" fill="#0E131A" stroke="#2E3B4E" stroke-dasharray="5 4"/>
+  <circle cx="742" cy="330" r="4.5" fill="#34D399"/>
+  <text x="754" y="334" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Human Space (Reading &amp; Notes)</text>
+  <rect x="740" y="350" width="376" height="30" rx="7" fill="#151D28" stroke="#2A3648"/>
+  <text x="752" y="369" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12">01_My_Space/summaries</text>
+  <rect x="740" y="388" width="376" height="30" rx="7" fill="#151D28" stroke="#2A3648"/>
+  <text x="752" y="407" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="12">01_My_Space/notes</text>
+
+  <!-- Bottom Row: Cloud DB + Clients -->
+  <rect x="274" y="468" width="432" height="136" rx="14" fill="#121821" stroke="#253042"/>
+  <text x="296" y="498" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="14" font-weight="700">Cloud Database (Optional)</text>
+  <rect x="596" y="480" width="90" height="26" rx="7" fill="#182230" stroke="#303E52"/>
+  <text x="641" y="497" text-anchor="middle" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">Test Conn</text>
+  <rect x="296" y="514" width="390" height="34" rx="8" fill="#0E131A" stroke="#2A3648"/>
+  <text x="310" y="535" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Supabase · Refined cards &amp; study metrics</text>
+  <rect x="296" y="558" width="390" height="30" rx="8" fill="#34D399" fill-opacity="0.12" stroke="#34D399" stroke-opacity="0.32"/>
+  <text x="310" y="577" fill="#34D399" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600">Connected · 692 cards · 1,521 events · 0 pending</text>
+
+  <rect x="724" y="468" width="432" height="136" rx="14" fill="#121821" stroke="#253042"/>
+  <text x="746" y="498" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="14" font-weight="700">3-Client One-Click Setup</text>
+  <rect x="746" y="520" width="122" height="58" rx="10" fill="#7C6CF6" fill-opacity="0.16" stroke="#7C6CF6" stroke-opacity="0.55"/>
+  <text x="807" y="546" text-anchor="middle" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Antigravity</text>
+  <text x="807" y="564" text-anchor="middle" fill="#A59BFF" font-family="system-ui, sans-serif" font-size="10.5">MCP App UI</text>
+  <rect x="879" y="520" width="122" height="58" rx="10" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <text x="940" y="546" text-anchor="middle" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Claude Code</text>
+  <text x="940" y="564" text-anchor="middle" fill="#7DD3FC" font-family="system-ui, sans-serif" font-size="10.5">Plugin + Hooks</text>
+  <rect x="1012" y="520" width="122" height="58" rx="10" fill="#34D399" fill-opacity="0.12" stroke="#34D399" stroke-opacity="0.45"/>
+  <text x="1073" y="546" text-anchor="middle" fill="#E6EDF3" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Codex</text>
+  <text x="1073" y="564" text-anchor="middle" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="10.5">Plugin + Hooks</text>
+</svg>

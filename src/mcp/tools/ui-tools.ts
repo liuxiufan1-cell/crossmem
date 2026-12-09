@@ -1,0 +1,131 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import { handleUiAction, type UiActionName } from '../../ui/service.js';
+import { errorResult, READ_ONLY_ANNOTATIONS } from '../helpers.js';
+
+export const SETTINGS_UI_URI = 'ui://crossmem/settings.html';
+
+export function resolveUiHtmlPath(): string {
+  const override = process.env.CROSSMEM_UI_HTML?.trim();
+  if (override && existsSync(override)) {
+    return resolve(override);
+  }
+  const here = dirname(fileURLToPath(import.meta.url));
+  const pkgRoot = existsSync(join(here, '../../../package.json'))
+    ? resolve(here, '../../..')
+    : resolve(here, '../../../..');
+  return join(pkgRoot, 'dist', 'ui', 'settings.html');
+}
+
+export function loadUiHtml(): string {
+  const htmlPath = resolveUiHtmlPath();
+  if (!existsSync(htmlPath)) {
+    throw new Error(`Settings UI bundle not found at ${htmlPath}. Run "npm run build" first.`);
+  }
+  return readFileSync(htmlPath, 'utf8');
+}
+
+export function registerUiTools(server: McpServer): void {
+  server.registerResource(
+    'crossmem-settings-ui',
+    SETTINGS_UI_URI,
+    {
+      title: 'CrossMem Settings Center',
+      description: 'Interactive CrossMem settings UI for Obsidian vault, cloud database, cold archive, and three-client setup.',
+      mimeType: 'text/html;profile=mcp-app',
+      _meta: {
+        ui: {
+          prefersBorder: false,
+        },
+      },
+    },
+    async () => ({
+      contents: [
+        {
+          uri: SETTINGS_UI_URI,
+          mimeType: 'text/html;profile=mcp-app',
+          text: loadUiHtml(),
+        },
+      ],
+    })
+  );
+
+  server.registerTool(
+    'open_crossmem_settings',
+    {
+      title: 'CrossMem Settings',
+      description: 'Open the interactive CrossMem visual settings center (Obsidian vault, Supabase cloud DB, cold archive, and three-client setup).',
+      annotations: READ_ONLY_ANNOTATIONS,
+      inputSchema: {
+        section: z.enum(['all', 'vault', 'cloud', 'archive', 'clients']).optional().describe('Optional section focus'),
+      },
+      _meta: {
+        ui: {
+          resourceUri: SETTINGS_UI_URI,
+        },
+        'com.google.antigravity/ui': {
+          entrypoints: [
+            { type: 'aux_pane', title: 'CrossMem Settings' },
+            { type: 'global', title: 'CrossMem Settings' },
+          ],
+        },
+      },
+    },
+    async () => {
+      try {
+        const state = await handleUiAction('getState');
+        return {
+          content: [
+            {
+              type: 'text',
+              text: 'CrossMem Settings Center opened. For terminal or clients without embedded MCP Apps UI, run "npm run ui" in the CrossMem directory to open the identical web settings page locally.',
+            },
+          ],
+          structuredContent: state,
+        };
+      } catch (err) {
+        return errorResult(`Failed to load settings state: ${(err as Error).message}`);
+      }
+    }
+  );
+
+  server.registerTool(
+    'crossmem_ui_action',
+    {
+      title: 'CrossMem UI Action',
+      description: 'Internal app-only action dispatcher for the CrossMem settings UI.',
+      inputSchema: {
+        action: z.enum([
+          'getState',
+          'saveConfig',
+          'saveSecret',
+          'rebuildIndex',
+          'testCloud',
+          'testArchive',
+          'applyClients',
+          'runDoctor',
+        ]),
+        payload: z.record(z.string(), z.unknown()).optional(),
+      },
+      _meta: {
+        ui: {
+          visibility: ['app'],
+        },
+      },
+    },
+    async ({ action, payload }) => {
+      try {
+        const result = await handleUiAction(action as UiActionName, payload ?? {});
+        return {
+          content: [{ type: 'text', text: String(result.message || 'ok') }],
+          structuredContent: result,
+        };
+      } catch (err) {
+        return errorResult((err as Error).message);
+      }
+    }
+  );
+}

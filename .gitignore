@@ -10,3 +10,4 @@ plugin/.codex-plugin/mcp.json
 plugin/hooks/codex-hooks.json
 plugin/hooks/hooks.json
 plugin/.mcp.json
+*.bak
