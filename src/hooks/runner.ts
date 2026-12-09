@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadConfig } from '../config/loader.js';
+import type { CrossmemConfig } from '../config/schema.js';
+import {
+  getSessionLastRequest,
+  loadManualHandoff,
+  projectKey,
+  readAutoCheckpoint,
+  recordAutoCheckpoint,
+} from '../handoff/store.js';
+import { detectProject, ensureProjectProfile } from '../knowledge/service.js';
+import {
+  getRecentProjectMemories,
+  normalizeProjectTarget,
+  recordTurnMemory,
+  searchSessionMemories,
+} from '../memory/store.js';
+import { buildLocalIndex, searchLocalKnowledge } from '../storage/index-db.js';
+
+function getArg(flag: string): string {
+  const idx = process.argv.indexOf(flag);
+  return idx !== -1 && process.argv[idx + 1] ? process.argv[idx + 1] : '';
+}
+
+function readStdinText(): string {
+  try {
+    return readFileSync(0, 'utf8');
+  } catch {
+    return '';
+  }
+}
+
+export function formatHookOutput(client: string, event: string, text: string): Record<string, unknown> {
+  if (!text) return {};
+  if (client === 'antigravity' || event === 'pre-invocation') {
+    return {
+      injectSteps: [{ systemMessage: { systemMessage: text } }],
+    };
+  }
+  return {
+    hookSpecificOutput: {
+      hookEventName: event === 'session-start' ? 'SessionStart' : 'UserPromptSubmit',
+      additionalContext: text,
+    },
+  };
+}
+
+function isDuplicatePrompt(stateDir: string, conversationId: string, promptText: string): boolean {
+  if (!conversationId) return false;
+  const dedupFile = join(stateDir, 'recall-dedup.json');
+  const promptHash = createHash('sha256').update(promptText).digest('hex').slice(0, 16);
+  let state: Record<string, { hash: string; ts: number }> = {};
+  try {
+    if (existsSync(dedupFile)) state = JSON.parse(readFileSync(dedupFile, 'utf8'));
+  } catch {
+    state = {};
+  }
+  if (state[conversationId]?.hash === promptHash) return true;
+  state[conversationId] = { hash: promptHash, ts: Date.now() };
+  const entries = Object.entries(state)
+    .sort(([, a], [, b]) => (b.ts || 0) - (a.ts || 0))
+    .slice(0, 60);
+  try {
+    mkdirSync(stateDir, { recursive: true });
+    writeFileSync(dedupFile, JSON.stringify(Object.fromEntries(entries)), 'utf8');
+  } catch {}
+  return false;
+}
+
+export async function runHook(
+  client: string,
+  event: string,
+  payload: Record<string, any>,
+  config: CrossmemConfig = loadConfig()
+): Promise<Record<string, unknown>> {
+  const cwd = String(payload.cwd || payload.workspacePaths?.[0] || '');
+  const sessionId = String(payload.session_id || payload.conversationId || payload.sessionId || '').trim();
+  const projTarget = normalizeProjectTarget(cwd, String(payload.project || ''));
+
+  if (event === 'session-start') {
+    const notices: string[] = [];
+    if (cwd) {
+      const ensured = ensureProjectProfile(config, cwd);
+      if (ensured?.created) {
+        notices.push(`[新项目自动建档] 已为项目「${ensured.projectName}」创建档案卡（${ensured.relPath}）。`);
+        try {
+          buildLocalIndex(config);
+        } catch {}
+      }
+
+      const handoff = await loadManualHandoff(config.stateDir, {
+        cwd,
+        project: ensured?.projectName,
+        ttlMs: config.handoff.ttlHours * 60 * 60 * 1000,
+      });
+      if (handoff.active && handoff.handoff) {
+        const h = handoff.handoff;
+        notices.push(
+          `[跨端接力棒] 来自 ${h.fromClient}（项目：${h.project}）：\n- 进度：${h.summary}\n- 卡点：${h.blockers || '无'}\n- 下一步：${h.nextSteps}`
+        );
+      } else if (detectProject(cwd)) {
+        const auto = readAutoCheckpoint(config.stateDir, projectKey(cwd), client, payload, {
+          force: false,
+          maxAgeMs: config.handoff.autoTtlHours * 60 * 60 * 1000,
+        });
+        if (auto) notices.push(auto);
+      }
+    }
+
+    const recentMems = getRecentProjectMemories(config.stateDir, {
+      projectKey: projTarget.projectKey,
+      projectName: projTarget.projectName,
+      limit: 4,
+      excludeSessionId: sessionId,
+    });
+    if (recentMems.length > 0) {
+      const lines = recentMems.map((m) => {
+        const day = m.createdAt.slice(0, 10);
+        return `- [${day} | ${m.client}] **${m.title}**：${m.summary}`;
+      });
+      notices.push(`[CrossMem 项目近期记忆（${projTarget.projectName}）]\n${lines.join('\n')}`);
+    }
+
+    return notices.length ? formatHookOutput(client, 'session-start', notices.join('\n\n')) : {};
+  }
+
+  if (event === 'stop') {
+    if (cwd && detectProject(cwd)) {
+      try {
+        recordAutoCheckpoint(
+          config.stateDir,
+          projectKey(cwd),
+          client,
+          payload,
+          'stop',
+          config.handoff.autoTtlHours * 60 * 60 * 1000
+        );
+      } catch {}
+    }
+
+    try {
+      const replyText = String(
+        payload.last_assistant_message ??
+          payload.lastAssistantMessage ??
+          payload.assistantMessage ??
+          payload.response ??
+          ''
+      ).trim();
+      let requestText = String(payload.lastUserInput ?? payload.prompt ?? payload.user_prompt ?? '').trim();
+      if (!requestText && cwd) {
+        requestText = getSessionLastRequest(config.stateDir, projectKey(cwd), client, sessionId);
+      }
+      if (replyText || requestText) {
+        recordTurnMemory(config.stateDir, {
+          cwd,
+          projectName: projTarget.projectName,
+          client,
+          sessionId,
+          request: requestText,
+          reply: replyText,
+        });
+      }
+    } catch {}
+
+    return {};
+  }
+
+  const query = String(payload.lastUserInput ?? payload.prompt ?? payload.user_prompt ?? '').trim();
+  if (!query) return {};
+  if (event === 'pre-invocation') {
+    const convId = String(payload.conversationId || '');
+    if (isDuplicatePrompt(config.stateDir, convId, query)) return {};
+  }
+
+  const proj = cwd ? detectProject(cwd) : null;
+  let previous = '';
+  if (proj) {
+    if (/^(继续上次|接着上次|接手上次|继续之前)/.test(query)) {
+      previous = readAutoCheckpoint(config.stateDir, projectKey(cwd), client, payload, { force: true });
+    }
+    try {
+      recordAutoCheckpoint(
+        config.stateDir,
+        projectKey(cwd),
+        client,
+        payload,
+        event,
+        config.handoff.autoTtlHours * 60 * 60 * 1000
+      );
+    } catch {}
+  }
+
+  const hits = searchLocalKnowledge(config, query, {
+    limit: 3,
+    projectName: proj?.projectName || '',
+  });
+  const recallBlock = hits.length
+    ? `[CrossMem 知识召回] 以下条目可能与当前问题相关：\n${hits
+        .map((h) => `- 《${h.title}》（${h.relPath} | ${h.evidenceStatus}）：${h.summary}`)
+        .join('\n')}`
+    : '';
+
+  const memHits = searchSessionMemories(config.stateDir, query, {
+    projectKey: projTarget.projectKey,
+    projectName: projTarget.projectName,
+    limit: 3,
+  });
+  const memoryBlock = memHits.length
+    ? `[CrossMem 历史记忆召回] 以下过往对话精简记忆可能相关：\n${memHits
+        .map((m) => `- [${m.createdAt.slice(0, 10)} | ${m.client} | ${m.projectName}] **${m.title}**：${m.summary}`)
+        .join('\n')}`
+    : '';
+
+  const text = [previous, recallBlock, memoryBlock].filter(Boolean).join('\n\n');
+  return text ? formatHookOutput(client, event, text) : {};
+}
+
+const isMain = process.argv[1]?.replaceAll('\\', '/').endsWith('/hooks/runner.js') ||
+  process.argv[1]?.replaceAll('\\', '/').endsWith('/hooks/runner.ts');
+
+if (isMain) {
+  try {
+    const client = getArg('--client') || 'antigravity';
+    const event = getArg('--event') || 'user-prompt';
+    const configPath = getArg('--config');
+    const raw = readStdinText();
+    const payload = raw.trim() ? JSON.parse(raw) : {};
+    const out = await runHook(client, event, payload, loadConfig(configPath || undefined));
+    process.stdout.write(JSON.stringify(out) + '\n');
+  } catch {
+    process.stdout.write('{}\n');
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "default",
+  "description": "General personal knowledge base layout with balanced categories and bilingual synonyms.",
+  "layout": {
+    "notes": "notes",
+    "inbox": "inbox",
+    "knowledge": "knowledge",
+    "projects": "projects",
+    "study": "study",
+    "handbooks": "handbooks"
+  },
+  "categories": ["general", "programming", "language", "life", "technology"],
+  "synonyms": [
+    ["请假", "欠席", "公欠", "absence"],
+    ["预约", "予約", "reservation"],
+    ["计划", "予定", "schedule"],
+    ["结构体", "struct"],
+    ["属性", "property"],
+    ["类", "class"],
+    ["继承", "inheritance", "override", "virtual"],
+    ["报错", "error", "exception", "bug"]
+  ]
+}

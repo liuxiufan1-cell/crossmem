@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.crossmem/
+*.tmp
+
+# Local machine-specific plugin paths (use *.example.json templates instead)
+plugin/.codex-plugin/mcp.json
+plugin/hooks/codex-hooks.json
+plugin/hooks/hooks.json
+plugin/.mcp.json

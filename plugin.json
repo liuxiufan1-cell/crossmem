@@ -1,0 +1,12 @@
+{
+  "name": "crossmem",
+  "displayName": "CrossMem",
+  "version": "0.1.0",
+  "description": "Local-first cross-client shared memory and knowledge base plugin for Antigravity, Claude Code, and Codex.",
+  "license": "MIT",
+  "suggestedPrompts": [
+    "Search my local knowledge base for notes on this topic",
+    "Save a cross-client handoff for the current project",
+    "Promote a verified note and generate a review quiz"
+  ]
+}

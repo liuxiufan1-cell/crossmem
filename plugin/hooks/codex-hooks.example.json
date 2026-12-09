@@ -1,0 +1,41 @@
+{
+  "description": "CrossMem hooks for Codex",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client codex --event session-start",
+            "commandWindows": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client codex --event session-start",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client codex --event user-prompt",
+            "commandWindows": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client codex --event user-prompt",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client codex --event stop",
+            "commandWindows": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client codex --event stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

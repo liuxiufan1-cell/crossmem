@@ -1,0 +1,41 @@
+{
+  "description": "CrossMem hooks for Claude Code",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client claude --event session-start",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client claude --event user-prompt",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node <PATH_TO_CROSSMEM>/dist/src/hooks/runner.js --config <PATH_TO_CONFIG>/config.json --client claude --event stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

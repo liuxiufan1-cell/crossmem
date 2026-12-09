@@ -1,0 +1,10 @@
+{
+  "name": "crossmem",
+  "version": "0.1.0",
+  "description": "Local-first cross-client shared memory and knowledge base plugin for Claude Code.",
+  "author": {
+    "name": "Local User"
+  },
+  "license": "MIT",
+  "keywords": ["mcp", "memory", "knowledge-base", "obsidian", "sqlite"]
+}

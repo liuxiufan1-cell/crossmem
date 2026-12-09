@@ -1,0 +1,26 @@
+{
+  "name": "crossmem",
+  "version": "0.1.0",
+  "description": "Local-first cross-client shared memory and personal knowledge plugin for Codex.",
+  "author": {
+    "name": "Local User"
+  },
+  "license": "MIT",
+  "keywords": ["mcp", "memory", "knowledge-base", "obsidian", "sqlite"],
+  "skills": "./skills/",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "hooks": "./hooks/codex-hooks.json",
+  "interface": {
+    "displayName": "CrossMem",
+    "shortDescription": "本地优先的三端共享记忆与个人知识库插件。",
+    "longDescription": "为 Antigravity、Claude Code 与 Codex 提供统一的本地知识检索、历史对话快照、跨端接力棒、按需 Supabase 云同步与冷归档管理。",
+    "developerName": "Local User",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Write"],
+    "defaultPrompt": [
+      "在个人知识库中检索与当前问题相关的笔记",
+      "为当前项目保存一份跨端接力棒",
+      "查看 CrossMem 本地索引、云端与冷归档状态"
+    ]
+  }
+}

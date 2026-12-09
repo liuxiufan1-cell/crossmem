@@ -1,0 +1,21 @@
+{
+  "name": "developer",
+  "description": "Software engineering & game-dev preset focused on architecture, debugging, and language idioms.",
+  "layout": {
+    "notes": "notes",
+    "inbox": "inbox",
+    "knowledge": "knowledge",
+    "projects": "projects",
+    "study": "study",
+    "handbooks": "handbooks"
+  },
+  "categories": ["programming", "architecture", "debugging", "technology", "general"],
+  "synonyms": [
+    ["结构体", "struct"],
+    ["属性", "property"],
+    ["类", "class"],
+    ["多态", "polymorphism", "virtual", "override"],
+    ["报错", "error", "exception", "stacktrace"],
+    ["部署", "deploy", "ci", "docker"]
+  ]
+}

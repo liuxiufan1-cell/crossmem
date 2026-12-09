@@ -1,0 +1,21 @@
+{
+  "name": "language-learner",
+  "description": "Language & daily-life study preset with vocabulary, grammar, and administrative procedure synonyms.",
+  "layout": {
+    "notes": "notes",
+    "inbox": "inbox",
+    "knowledge": "knowledge",
+    "projects": "projects",
+    "study": "study",
+    "handbooks": "handbooks"
+  },
+  "categories": ["language", "grammar", "vocabulary", "life", "general"],
+  "synonyms": [
+    ["请假", "欠席", "公欠", "absence"],
+    ["预约", "予約", "reservation"],
+    ["计划", "予定", "schedule"],
+    ["读音", "発音", "pronunciation", "kana"],
+    ["敬语", "keigo", "polite"],
+    ["退税", "免税", "tax-free"]
+  ]
+}

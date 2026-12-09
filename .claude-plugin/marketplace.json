@@ -1,0 +1,17 @@
+{
+  "name": "crossmem-local",
+  "owner": {
+    "name": "Local User"
+  },
+  "metadata": {
+    "description": "Local-first cross-client shared memory and knowledge base plugin"
+  },
+  "plugins": [
+    {
+      "name": "crossmem",
+      "version": "0.1.0",
+      "source": "./plugin",
+      "description": "Local-first cross-client shared memory and knowledge base plugin for Antigravity, Claude Code, and Codex."
+    }
+  ]
+}

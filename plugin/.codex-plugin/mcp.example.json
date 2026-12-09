@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "crossmem": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["<PATH_TO_CROSSMEM>/dist/src/mcp/server.js"],
+      "env": {
+        "CROSSMEM_CONFIG": "<PATH_TO_CONFIG>/config.json",
+        "CROSSMEM_CLIENT": "codex"
+      }
+    }
+  }
+}
