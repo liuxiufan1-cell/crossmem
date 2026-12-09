@@ -26,7 +26,7 @@
   <!-- Hero Top Bar -->
   <rect x="44" y="34" width="1112" height="86" rx="16" fill="#131B26" stroke="#293548"/>
   <rect x="64" y="55" width="44" height="44" rx="12" fill="url(#brand-g)"/>
-  <circle cx="86" cy="77" r="11" stroke="#FFFFFF" stroke-width="2.5" stroke-dasharray="45 18"/>
+  <circle cx="86" cy="77" r="11" stroke="#FFFFFF" stroke-width="2.5"/>
   <circle cx="86" cy="77" r="4" fill="#FFFFFF"/>
   <text x="124" y="73" fill="#E6EDF3" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="700">CrossMem Settings Center</text>
   <rect x="364" y="56" width="142" height="22" rx="11" fill="#7C6CF6" fill-opacity="0.16" stroke="#7C6CF6" stroke-opacity="0.4"/>

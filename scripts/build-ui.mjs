@@ -19,7 +19,7 @@ const bundled = await build({
 const jsCode = bundled.outputFiles[0]?.text ?? '';
 
 const icon = {
-  logo: '<svg viewBox="0 0 128 128" fill="none"><circle cx="64" cy="64" r="38" stroke="currentColor" stroke-width="8" stroke-dasharray="170 68" stroke-linecap="round"/><path d="M64 26 L64 50 M31 83 L52 70 M97 83 L76 70" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="64" cy="26" r="9" fill="currentColor"/><circle cx="31" cy="83" r="9" fill="currentColor"/><circle cx="97" cy="83" r="9" fill="currentColor"/><circle cx="64" cy="64" r="13" fill="#fff"/></svg>',
+  logo: '<svg viewBox="0 0 128 128" fill="none"><circle cx="64" cy="64" r="38" stroke="currentColor" stroke-width="8"/><path d="M64 26 L64 50 M31 83 L52 70 M97 83 L76 70" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="64" cy="26" r="9" fill="currentColor"/><circle cx="31" cy="83" r="9" fill="currentColor"/><circle cx="97" cy="83" r="9" fill="currentColor"/><circle cx="64" cy="64" r="13" fill="#fff"/></svg>',
   vault: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
   index: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
   cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>',

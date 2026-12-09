@@ -12,7 +12,7 @@
   <rect x="10" y="10" width="108" height="108" rx="26" fill="#121620" stroke="#2D3748" stroke-width="3"/>
   <rect x="16" y="16" width="96" height="96" rx="21" fill="url(#cm-glow)"/>
   <!-- Three-client interconnected ring -->
-  <circle cx="64" cy="64" r="32" stroke="url(#cm-grad)" stroke-width="5.5" stroke-dasharray="145 56" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="32" stroke="url(#cm-grad)" stroke-width="5.5"/>
   <!-- Connection spokes to central memory core -->
   <path d="M64 32 L64 52 M36 80 L54 69 M92 80 L74 69" stroke="url(#cm-grad)" stroke-width="4" stroke-linecap="round" opacity="0.78"/>
   <!-- Three client nodes: Antigravity (top), Claude Code (left), Codex (right) -->
