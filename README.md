@@ -1,55 +1,57 @@
-# CrossMem（多端记忆共享系统）
+# CrossMem
 
-Local-First、零 Python 依赖的跨客户端知识库与共享记忆插件，原生面向 **Antigravity**、**Claude Code** 与 **Codex**。
+English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
----
-
-## 核心特性
-
-1. **三阶存储（Local-First）**
-   - **本地热层（默认可用）**：兼容 Obsidian 的 Markdown 笔记 + 内置 `node:sqlite` FTS5 全文索引 + 三端共享精简会话记忆（`session-memories.db`）+ 压缩纯文本历史快照（`conv-turns.jsonl.gz`）。
-   - **可选云端温层（Supabase）**：按需同步精炼知识卡与学习/调用统计，不往云端数据库堆积原始聊天流水。
-   - **可选冷归档层（直连云盘或本地归档目录）**：支持原生 HTTP/API 直连 **Google Drive API v3**（Resumable 分片上传）、**WebDAV**（坚果云 / Nextcloud / Alist / NAS）、**S3 / Cloudflare R2**（纯 Node SigV4 签名），也支持本地目录兜底；自动校验 SHA-256 并拒绝凭据类文件。
-2. **三端自动生命周期闭环（无常驻后台进程）**
-   - `SessionStart`：自动识别项目（新项目自动建档），注入该项目近期精简记忆与跨端接力棒。
-   - `PreInvocation / UserPromptSubmit`：自动去重并检索本地知识卡与历史精简记忆，按需注入上下文。
-   - `Stop`：每轮对话结束后自动脱敏、提取目的/结论/涉及文件并写入 `session-memories.db`，三端实时互通。
-3. **20 个 MCP 工具**
-   - 知识检索与历史回溯：`search_knowledge`、`search_history`
-   - 笔记读写与复习闭环：`list_notes`、`read_note`、`write_note`（写前快照备份）、`verify_note`、`ingest_note`、`generate_review_quiz`
-   - 跨会话记忆与交接：`search_memories`、`save_memory`、`handoff_save`、`handoff_load`
-   - 维护、导入、云同步与冷归档：`rebuild_index`、`import_snapshot`、`cloud_sync_note`、`archive_test`、`archive_list`、`archive_file`、`archive_download`、`system_status`
-4. **上下文保护与高精度召回**
-   - 支持 CJK 2 字短词三层召回、可配置多语言同义词扩展、`verified > handbook > unverified` 可信度排序与 `archived` 隔离。
-   - 全部检索与历史查询自带字符截断预算，防止撑爆模型上下文。
+**Local-First, zero-Python-dependency shared memory and knowledge base MCP plugin**, built natively for **Antigravity**, **Claude Code**, and **Codex**.
 
 ---
 
-## 推荐的 Obsidian 双分区结构
+## Core Features
 
-为了兼顾人类阅读体验与 AI 检索效率，推荐将 Vault 划分为两个顶层目录：
+1. **Three-Tier Progressive Storage (Local-First)**
+   - **Hot Layer (Local, Default)**: Obsidian-compatible Markdown notes + built-in `node:sqlite` FTS5 full-text index + cross-client distilled session memory (`session-memories.db`) + compressed plain-text conversation snapshot (`conv-turns.jsonl.gz`).
+   - **Warm Layer (Optional Cloud DB — Supabase)**: Syncs refined knowledge cards and study/usage statistics on demand without dumping raw chat logs into your cloud database.
+   - **Cold Layer (Optional Archive — Direct Cloud Drive or Local Dir)**: Native HTTP/API integration with **Google Drive API v3** (resumable chunked upload), **WebDAV** (Nextcloud / Alist / NAS), **S3 / Cloudflare R2** (pure Node.js SigV4), plus a local directory fallback. Verifies SHA-256 checksums and blocks credential files automatically.
+2. **Zero-Daemon Lifecycle Hooks Across Clients**
+   - `SessionStart`: Detects the active project (auto-creates a profile card for new projects) and injects recent distilled memories plus cross-client handoffs.
+   - `PreInvocation / UserPromptSubmit`: Deduplicates prompts, searches local knowledge cards and distilled history, and injects relevant context automatically.
+   - `Stop`: Redacts secrets, extracts goals/conclusions/touched files after every turn, and writes to `session-memories.db` for seamless cross-client continuity.
+3. **20 Built-in MCP Tools**
+   - **Search & History**: `search_knowledge`, `search_history`
+   - **Notes & Review**: `list_notes`, `read_note`, `write_note` (with pre-edit snapshot backup), `verify_note`, `ingest_note`, `generate_review_quiz`
+   - **Cross-Session Memory & Handoff**: `search_memories`, `save_memory`, `handoff_save`, `handoff_load`
+   - **Maintenance, Sync & Cold Archive**: `rebuild_index`, `import_snapshot`, `cloud_sync_note`, `archive_test`, `archive_list`, `archive_file`, `archive_download`, `system_status`
+4. **Context Protection & High-Precision Recall**
+   - Supports CJK 2-character short-term 3-layer recall, configurable multilingual synonym expansion, `verified > handbook > unverified` trust ranking, and `archived` isolation.
+   - Enforces character truncation budgets on all search and history results to prevent context window overflow.
+
+---
+
+## Recommended Two-Zone Obsidian Vault Layout
+
+Keep human reading clean while giving AI agents full access to structured cards:
 
 ```text
-你的Vault/
-├── 00_AI知识库/        # AI 全权读写区（在 Obsidian 侧边栏折叠即可）
-│   ├── cards/          # 原子知识卡
-│   ├── inbox/          # 待整理收件箱
-│   ├── index/          # 导航与机器索引
-│   └── templates/      # 自动建档与卡片模板
-└── 01_我的空间/        # 人类阅读与书写区
-    ├── 首页.md
-    ├── 知识总结/       # 按领域整合的精简手册
-    ├── 我的笔记/       # 日常手写与补充笔记（AI 检索高权重）
-    └── 项目与学习/     # 项目档案与复习追踪
+YourVault/
+├── 00_AI_Knowledge/    # AI-managed zone (collapse in Obsidian sidebar)
+│   ├── cards/          # Atomic knowledge cards
+│   ├── inbox/          # Incoming items to organize
+│   ├── index/          # Navigation & generated indexes
+│   └── templates/      # Note & project templates
+└── 01_My_Space/        # Human reading & writing zone
+    ├── Home.md
+    ├── summaries/      # Concise domain handbooks
+    ├── notes/          # Your own notes (higher search weight)
+    └── tracking/       # Project profiles & study plans
 ```
 
 ---
 
-## 快速开始
+## Quick Start
 
-### 1. 环境要求与构建
+### 1. Requirements & Build
 
-- **Node.js `>= 22.5.0`**（依赖内置 `node:sqlite`）
+- **Node.js `>= 22.5.0`** (uses built-in `node:sqlite`)
 
 ```bash
 npm install
@@ -57,31 +59,32 @@ npm run typecheck
 npm run build
 ```
 
-### 2. 初始化配置文件
+### 2. Initialize Configuration
 
-1. 复制根目录模板 [config.example.json](config.example.json) 到你的配置目录（例如 `~/.crossmem/config.json`），将 `vaultDir` 与 `stateDir` 改为你本机的实际路径。
-2. 如需接入 Codex / Claude Code 本地插件，分别复制并替换模板中的 `<PATH_TO_CROSSMEM>` 与 `<PATH_TO_CONFIG>`：
+1. Copy [config.example.json](config.example.json) to your config path (e.g. `~/.crossmem/config.json`) and update `vaultDir` and `stateDir` to your local paths.
+2. For Codex / Claude Code local plugin integration, copy the templates and replace `<PATH_TO_CROSSMEM>` and `<PATH_TO_CONFIG>`:
+   - [plugin/.mcp.example.json](plugin/.mcp.example.json) → `plugin/.mcp.json`
    - [plugin/.codex-plugin/mcp.example.json](plugin/.codex-plugin/mcp.example.json) → `plugin/.codex-plugin/mcp.json`
    - [plugin/hooks/codex-hooks.example.json](plugin/hooks/codex-hooks.example.json) → `plugin/hooks/codex-hooks.json`
    - [plugin/hooks/hooks.example.json](plugin/hooks/hooks.example.json) → `plugin/hooks/hooks.json`
 
-> 本机运行态配置文件已通过 `.gitignore` 隔离，不会被提交到 Git 仓库。
+> Local runtime configs are ignored via `.gitignore` and will never be committed.
 
-### 3. 可选：配置直连冷归档或云同步
+### 3. Optional: Direct Cloud Archive & Cloud Sync
 
-在 `config.json` 中启用 `coldArchive`（支持 `google-drive` / `webdav` / `s3` / `local`）或 `cloud`（`supabase`）。凭据通过 `SecretStore` 加密存储（Windows 下使用 DPAPI，环境变量可作为跨平台兜底），**不要将明文 Token 写入 `config.json`**。
-
----
-
-## 安全与隐私设计
-
-- **凭据隔离**：`SecretStore` 绝不将明文密钥写入仓库或笔记；归档器自动拒绝凭据类文件。
-- **自动记忆脱敏**：`Stop` 钩子与接力棒在落盘前自动过滤私钥、API Key、Token 等敏感片段。
-- **云端最小权限**：可选的 Supabase 适配层仅通过白名单 RPC 读写知识卡，不暴露任意 SQL 或原始多模态大包。
+Enable `coldArchive` (`google-drive` / `webdav` / `s3` / `local`) or `cloud` (`supabase`) in `config.json`. Secrets are stored via `SecretStore` (Windows DPAPI or environment variable fallback) — **never place plaintext tokens in `config.json`**.
 
 ---
 
-## 开发与测试
+## Security & Privacy
+
+- **Secret Isolation**: `SecretStore` never writes plaintext credentials into the repo or vault; the archiver blocks credential-like files.
+- **Automatic Redaction**: `Stop` hooks and handoffs strip private keys, API keys, and tokens before persisting.
+- **Least-Privilege Cloud Sync**: Optional Supabase integration uses allowlisted RPCs only, never exposing arbitrary SQL or raw multimodal archives.
+
+---
+
+## Development & Tests
 
 ```bash
 npm install

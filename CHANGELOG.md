@@ -1,0 +1,11 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [0.1.0] - 2026-12-09
+
+### Added
+- **Local-First Three-Tier Storage**: Obsidian-compatible Markdown vault + built-in `node:sqlite` FTS5 search index + distilled cross-client session memory (`session-memories.db`) + compressed conversation snapshot (`conv-turns.jsonl.gz`).
+- **20 MCP Tools**: Knowledge search & offline history search, note CRUD with pre-edit backup, verification & quiz generation, cross-session memory & project-scoped handoffs, index rebuild, ZIP snapshot import, allowlisted Supabase sync, and direct cloud-drive cold archive (`Google Drive API v3`, `WebDAV`, `S3/R2`, and local fallback).
+- **Three-Client Lifecycle Hooks**: Zero-daemon `SessionStart`, `PreInvocation`/`UserPromptSubmit`, and `Stop` hooks for Antigravity, Claude Code, and Codex with automatic secret redaction.
+- **Open-Source Packaging**: MIT License, trilingual documentation (`English` / `简体中文` / `日本語`), sanitized example templates, and automated privacy gate tests.

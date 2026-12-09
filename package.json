@@ -26,6 +26,14 @@
     "sqlite"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liuxiufan1-cell/crossmem.git"
+  },
+  "homepage": "https://github.com/liuxiufan1-cell/crossmem#readme",
+  "bugs": {
+    "url": "https://github.com/liuxiufan1-cell/crossmem/issues"
+  },
   "engines": {
     "node": ">=22.5.0"
   },
