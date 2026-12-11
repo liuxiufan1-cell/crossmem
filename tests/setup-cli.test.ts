@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { loadConfig } from '../src/config/loader.js';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,7 +11,7 @@ const tempDirs: string[] = [];
 function makeSandbox(): { repoDir: string; homeDir: string } {
   const root = mkdtempSync(join(tmpdir(), 'crossmem-setup-test-'));
   tempDirs.push(root);
-  const repoDir = join(root, 'repo');
+  const repoDir = join(root, 'repo with spaces');
   const homeDir = join(root, 'home');
   mkdirSync(join(repoDir, 'dist', 'src', 'mcp'), { recursive: true });
   mkdirSync(join(repoDir, 'dist', 'src', 'hooks'), { recursive: true });
@@ -105,6 +107,37 @@ describe('One-Command Plugin Installer (setup & doctor)', () => {
     const codexToml = readFileSync(join(homeDir, '.codex', 'config.toml'), 'utf8');
     const occurrences = codexToml.match(/\[marketplaces\.crossmem-local\]/g)?.length ?? 0;
     expect(occurrences).toBe(1);
+  });
+
+  it('rejects disabled plugins and malformed manifests', () => {
+    const { repoDir, homeDir } = makeSandbox();
+    const { stateDir } = runSetup({ repoDir, homeDir });
+    writeFileSync(join(homeDir, '.claude/settings.json'), JSON.stringify({ enabledPlugins: { 'crossmem@crossmem-local': false } }));
+    writeFileSync(join(homeDir, '.codex/config.toml'), '[plugins."crossmem@crossmem-local"]\nenabled = false\n');
+    writeFileSync(join(homeDir, '.gemini/config/plugins/crossmem/mcp_config.json'), '{');
+    const report = runDoctor({ repoDir, homeDir, stateDir });
+    expect(report.ok).toBe(false);
+    expect(report.checks.filter(c => c.status === 'FAIL').map(c => c.name)).toEqual([
+      'Antigravity plugin', 'Claude Code plugin', 'Codex plugin',
+    ]);
+  });
+
+  it('passes spaced script and config paths intact to both shell hooks', () => {
+    const { repoDir, homeDir } = makeSandbox();
+    const { configPath } = runSetup({ repoDir, homeDir, stateDir: join(homeDir, 'test state') });
+    writeFileSync(join(repoDir, 'dist/src/hooks/runner.js'), 'console.log(JSON.stringify(process.argv.slice(2)))');
+    const ag = JSON.parse(readFileSync(join(homeDir, '.gemini/config/plugins/crossmem/hooks.json'), 'utf8'));
+    const cc = JSON.parse(readFileSync(join(repoDir, 'plugin/hooks/hooks.json'), 'utf8'));
+    for (const command of [ag.crossmem.SessionStart[0].command, cc.hooks.SessionStart[0].hooks[0].command]) {
+      const run = spawnSync(command, { shell: true, windowsHide: true, encoding: 'utf8' });
+      expect(run.status).toBe(0);
+      expect(JSON.parse(run.stdout).slice(0, 2)).toEqual(['--config', configPath.replaceAll('\\', '/')]);
+    }
+  });
+
+  it('rejects a missing explicit configuration before opening a state directory', () => {
+    const { homeDir } = makeSandbox();
+    expect(() => loadConfig(join(homeDir, 'missing.json'))).toThrow('Configuration file not found');
   });
 
   it('parses CLI flags cleanly', () => {

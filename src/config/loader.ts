@@ -27,7 +27,7 @@ export function defaultHomeRoot(): string {
   return join(homedir(), '.crossmem');
 }
 
-export function resolveConfigPath(homeDir = homedir(), repoDir = PKG_ROOT): string {
+function configuredPath(homeDir: string, repoDir: string): string | undefined {
   if (process.env.CROSSMEM_CONFIG?.trim()) {
     return resolve(process.env.CROSSMEM_CONFIG.trim());
   }
@@ -42,11 +42,19 @@ export function resolveConfigPath(homeDir = homedir(), repoDir = PKG_ROOT): stri
   ];
   for (const manifest of manifests) {
     if (!existsSync(manifest)) continue;
-    const plugin = JSON.parse(readFileSync(manifest, 'utf8'));
-    const installed = plugin.mcpServers?.crossmem?.env?.CROSSMEM_CONFIG;
+    let plugin;
+    try {
+      plugin = JSON.parse(readFileSync(manifest, 'utf8'));
+    } catch {
+      continue; // doctor reports malformed client manifests individually
+    }
+    const installed = plugin?.mcpServers?.crossmem?.env?.CROSSMEM_CONFIG;
     if (typeof installed === 'string' && installed.trim()) return resolve(installed);
   }
-  return join(root, 'state', 'config.json');
+}
+
+export function resolveConfigPath(homeDir = homedir(), repoDir = PKG_ROOT): string {
+  return configuredPath(homeDir, repoDir) ?? join(homeDir, '.crossmem', 'state', 'config.json');
 }
 
 export function buildConfig(overrides: Partial<CrossmemConfigInput> = {}): CrossmemConfig {
@@ -72,8 +80,12 @@ export function buildConfig(overrides: Partial<CrossmemConfigInput> = {}): Cross
 }
 
 export function loadConfig(configPath?: string): CrossmemConfig {
-  const target = configPath ? resolve(configPath) : resolveConfigPath();
+  const selected = configPath ?? configuredPath(homedir(), PKG_ROOT);
+  const target = resolve(selected ?? join(defaultHomeRoot(), 'state', 'config.json'));
   if (!existsSync(target)) {
+    if (selected !== undefined) {
+      throw new Error(`Configuration file not found: ${target}`);
+    }
     return buildConfig();
   }
   const raw = JSON.parse(readFileSync(target, 'utf8')) as Partial<CrossmemConfigInput>;

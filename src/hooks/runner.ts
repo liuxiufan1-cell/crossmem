@@ -319,12 +319,15 @@ if (isMain) {
   try {
     const client = getArg('--client') || 'antigravity';
     const event = getArg('--event') || 'user-prompt';
-    const configPath = resolve(getArg('--config') || resolveConfigPath());
+    const explicitConfig = getArg('--config') || undefined;
+    const configPath = resolve(explicitConfig || resolveConfigPath());
     const raw = readStdinText();
     const payload = raw.trim() ? JSON.parse(raw) : {};
-    const out = await runHook(client, event, payload, loadConfig(configPath), configPath);
+    const out = await runHook(client, event, payload, loadConfig(explicitConfig), configPath);
     process.stdout.write(JSON.stringify(out) + '\n');
   } catch {
+    process.stderr.write('CrossMem hook failed: check the configuration path and hook input.\n');
+    process.exitCode = 1;
     process.stdout.write('{}\n');
   }
 }

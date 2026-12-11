@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { CrossmemConfig } from '../../config/schema.js';
 import type { CloudSyncAdapter } from '../../storage/cloud.js';
 import { searchLocalHistory, searchLocalKnowledge } from '../../storage/index-db.js';
+import { LEGACY_SOURCES, searchLegacyHistory } from '../../storage/legacy-history.js';
 import { errorResult, READ_ONLY_ANNOTATIONS, textResult } from '../helpers.js';
 
 export function registerSearchTools(
@@ -64,6 +65,29 @@ export function registerSearchTools(
         return textResult({ source: 'local_snapshot', query, count: items.length, items });
       } catch (err) {
         return errorResult(`History search failed: ${(err as Error).message}`);
+      }
+    }
+  );
+
+  server.registerTool(
+    'search_legacy_history',
+    {
+      description: 'Find records in the locally migrated Claude Mem archive. Returns record and session IDs, record types, and timestamps.',
+      annotations: READ_ONLY_ANNOTATIONS,
+      inputSchema: {
+        query: z.string().trim().min(2).max(160).optional().describe('Literal text from the redacted index; tool calls are indexed by name and project'),
+        kind: z.enum(Object.keys(LEGACY_SOURCES) as Array<keyof typeof LEGACY_SOURCES>).optional(),
+        record_id: z.number().int().positive().optional().describe('Original row ID within the record type'),
+        session_id: z.number().int().positive().optional().describe('Original numeric session ID'),
+        limit: z.number().int().min(1).max(30).optional(),
+      },
+    },
+    async ({ query, kind, record_id, session_id, limit = 5 }) => {
+      try {
+        const items = searchLegacyHistory(config.stateDir, { query, kind, recordId: record_id, sessionId: session_id, limit });
+        return textResult({ source: 'legacy_history', count: items.length, items });
+      } catch {
+        return errorResult('Legacy history search failed');
       }
     }
   );

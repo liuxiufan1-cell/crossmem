@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.3] - 2026-12-11
+
+- Let the update CLI drain pending work before exiting on Windows.
+- Check parsed client settings in doctor and quote hook paths for Claude Code and Antigravity.
+- Report missing explicitly selected configurations.
+- Add read-only MCP search for indexed legacy history, with filters for record type and IDs.
+
 ## [0.3.2] - 2026-12-11
 
 - Preserve UTF-8 input and output for Windows DPAPI credential storage.

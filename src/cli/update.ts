@@ -64,11 +64,11 @@ function isMainModule(): boolean {
   }
 }
 
-if (isMainModule()) {
+async function main(): Promise<number> {
   const args = parseUpdateArgs(process.argv.slice(2));
   if (args.help) {
     printHelp();
-    process.exit(0);
+    return 0;
   }
 
   const log = (msg: string) => {
@@ -89,7 +89,7 @@ if (isMainModule()) {
       });
       if (!res.ok) {
         logErr(`[CrossMem] Update check failed: ${res.error}`);
-        process.exit(args.quiet ? 0 : 1);
+        return 1;
       }
       if (res.updateAvailable) {
         log(
@@ -98,17 +98,17 @@ if (isMainModule()) {
       } else {
         log(`[CrossMem] Up to date: v${res.currentVersion}`);
       }
-      process.exit(0);
+      return 0;
     }
 
     if (args.apply && !args.check) {
       const res = await applyUpdate({ stateDir: config.stateDir });
       if (!res.ok) {
         logErr(`[CrossMem] ${res.message}`);
-        process.exit(args.quiet ? 0 : 1);
+        return 1;
       }
       log(`[CrossMem] ${res.message}`);
-      process.exit(0);
+      return 0;
     }
 
     // Default behavior: force check, and apply if a newer version is available
@@ -120,22 +120,25 @@ if (isMainModule()) {
     });
     if (!checked.ok) {
       logErr(`[CrossMem] Update check failed: ${checked.error}`);
-      process.exit(args.quiet ? 0 : 1);
+      return 1;
     }
     if (!checked.updateAvailable) {
       log(`[CrossMem] Already up to date (v${checked.currentVersion}).`);
-      process.exit(0);
+      return 0;
     }
 
     log(`[CrossMem] New version v${checked.latestVersion} found (current v${checked.currentVersion}). Updating...`);
     const applied = await applyUpdate({ stateDir: config.stateDir });
     if (!applied.ok) {
       logErr(`[CrossMem] ${applied.message}`);
-      process.exit(args.quiet ? 0 : 1);
+      return 1;
     }
     log(`[CrossMem] ${applied.message}`);
+    return 0;
   } catch (err) {
     logErr(`[CrossMem] Update failed: ${(err as Error).message}`);
-    process.exit(args.quiet ? 0 : 1);
+    return 1;
   }
 }
+
+if (isMainModule()) process.exitCode = await main();

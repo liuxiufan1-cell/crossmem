@@ -70,7 +70,7 @@ export interface ApplyUpdateResult {
 }
 
 const DEFAULT_REPO = 'liuxiufan1-cell/crossmem';
-const FALLBACK_VERSION = '0.3.2';
+const FALLBACK_VERSION = '0.3.3';
 
 /** Resolve the CrossMem repository root directory containing package.json. */
 export function resolveRepoDir(repoDir?: string): string {

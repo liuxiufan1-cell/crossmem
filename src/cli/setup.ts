@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { parse as parseToml } from 'smol-toml';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -203,21 +204,21 @@ function installAntigravity(
         SessionStart: [
           {
             type: 'command',
-            command: `${nodeCmd} ${runnerJs} --config ${configPosix} --client antigravity --event session-start`,
+            command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client antigravity --event session-start`,
             timeout: 5,
           },
         ],
         PreInvocation: [
           {
             type: 'command',
-            command: `${nodeCmd} ${runnerJs} --config ${configPosix} --client antigravity --event pre-invocation`,
+            command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client antigravity --event pre-invocation`,
             timeout: 5,
           },
         ],
         Stop: [
           {
             type: 'command',
-            command: `${nodeCmd} ${runnerJs} --config ${configPosix} --client antigravity --event stop`,
+            command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client antigravity --event stop`,
             timeout: 5,
           },
         ],
@@ -271,7 +272,7 @@ function installClaude(
             hooks: [
               {
                 type: 'command',
-                command: `${nodeCmd} ${runnerJs} --config ${configPosix} --client claude --event session-start`,
+                command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client claude --event session-start`,
                 timeout: 5,
               },
             ],
@@ -283,7 +284,7 @@ function installClaude(
             hooks: [
               {
                 type: 'command',
-                command: `${nodeCmd} ${runnerJs} --config ${configPosix} --client claude --event user-prompt`,
+                command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client claude --event user-prompt`,
                 timeout: 5,
               },
             ],
@@ -295,7 +296,7 @@ function installClaude(
             hooks: [
               {
                 type: 'command',
-                command: `${nodeCmd} ${runnerJs} --config ${configPosix} --client claude --event stop`,
+                command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client claude --event stop`,
                 timeout: 5,
               },
             ],
@@ -589,35 +590,35 @@ export function runDoctor(options: SetupOptions = {}): DoctorResult {
     detail: existsSync(indexPath) ? indexPath : 'Not built yet (run setup or rebuild_index)',
   });
 
-  const agyMcp = join(homeDir, '.gemini', 'config', 'plugins', 'crossmem', 'mcp_config.json');
-  checks.push({
-    name: 'Antigravity plugin',
-    status: existsSync(agyMcp) ? 'PASS' : 'WARN',
-    detail: existsSync(agyMcp) ? agyMcp : 'Not configured',
-  });
-
-  const claudeMcp = join(repoDir, 'plugin', '.mcp.json');
-  const claudeSettings = join(homeDir, '.claude', 'settings.json');
-  const claudeOk =
-    existsSync(claudeMcp) &&
-    existsSync(claudeSettings) &&
-    readFileSync(claudeSettings, 'utf8').includes('crossmem@crossmem-local');
-  checks.push({
-    name: 'Claude Code plugin',
-    status: claudeOk ? 'PASS' : 'WARN',
-    detail: claudeOk ? claudeMcp : 'Not configured',
-  });
-
-  const codexMcp = join(repoDir, 'plugin', '.codex-plugin', 'mcp.json');
-  const codexToml = join(homeDir, '.codex', 'config.toml');
-  const codexOk =
-    existsSync(codexMcp) &&
-    existsSync(codexToml) &&
-    readFileSync(codexToml, 'utf8').includes('crossmem@crossmem-local');
-  checks.push({
-    name: 'Codex plugin',
-    status: codexOk ? 'PASS' : 'WARN',
-    detail: codexOk ? codexMcp : 'Not configured',
+  const pluginKey = 'crossmem@crossmem-local';
+  const agDir = join(homeDir, '.gemini', 'config', 'plugins', 'crossmem');
+  const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+  function checkClient(name: string, manifest: string, enabled: () => boolean) {
+    if (!existsSync(manifest)) {
+      checks.push({ name, status: 'WARN', detail: 'Plugin manifest not installed' });
+      return;
+    }
+    try {
+      const server = readJson(manifest).mcpServers?.crossmem;
+      const valid = typeof server?.command === 'string' && server.command.trim() &&
+        Array.isArray(server.args) && typeof server.args[0] === 'string' && existsSync(server.args[0]) &&
+        typeof server.env?.CROSSMEM_CONFIG === 'string' && existsSync(server.env.CROSSMEM_CONFIG);
+      if (!valid) throw new Error('Invalid server configuration');
+      const active = enabled();
+      checks.push({ name, status: active ? 'PASS' : 'FAIL', detail: active ? manifest : 'Plugin disabled or missing enabled setting' });
+    } catch {
+      checks.push({ name, status: 'FAIL', detail: 'Invalid or missing plugin configuration: ' + manifest });
+    }
+  }
+  checkClient('Antigravity plugin', join(agDir, 'mcp_config.json'), () =>
+    readJson(join(agDir, 'hooks.json')).crossmem?.enabled === true);
+  checkClient('Claude Code plugin', join(repoDir, 'plugin', '.mcp.json'), () =>
+    readJson(join(homeDir, '.claude', 'settings.json')).enabledPlugins?.[pluginKey] === true);
+  checkClient('Codex plugin', join(repoDir, 'plugin', '.codex-plugin', 'mcp.json'), () => {
+    const settings = parseToml(readFileSync(join(homeDir, '.codex', 'config.toml'), 'utf8')) as {
+      plugins?: Record<string, { enabled?: boolean }>;
+    };
+    return settings.plugins?.[pluginKey]?.enabled === true;
   });
 
   return {

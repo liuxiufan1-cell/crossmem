@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { runDoctor as runCliDoctor, runSetup, type ClientName } from '../cli/setup.js';
-import { buildConfig, loadConfig, resolveConfigPath } from '../config/loader.js';
+import { loadConfig, resolveConfigPath } from '../config/loader.js';
 import { crossmemConfigSchema, type CrossmemConfig } from '../config/schema.js';
 import { createSecretStore } from '../config/secrets.js';
 import { createCloudAdapter } from '../storage/cloud.js';
@@ -69,17 +69,14 @@ export interface UiStateResponse {
   doctor: ReturnType<typeof runCliDoctor>;
 }
 
-function readCurrentConfig(configPath: string): { config: CrossmemConfig; configExists: boolean } {
-  const exists = existsSync(configPath);
-  if (!exists) {
-    return { config: buildConfig(), configExists: false };
-  }
-  return { config: loadConfig(configPath), configExists: true };
+function readCurrentConfig(explicitPath?: string): { config: CrossmemConfig; configExists: boolean } {
+  const config = loadConfig(explicitPath);
+  return { config, configExists: existsSync(explicitPath ?? resolveConfigPath()) };
 }
 
 async function getUiState(ctx: UiActionContext): Promise<UiStateResponse> {
   const configPath = resolve(ctx.configPath ?? resolveConfigPath());
-  const { config, configExists } = readCurrentConfig(configPath);
+  const { config, configExists } = readCurrentConfig(ctx.configPath);
   const secrets = createSecretStore(config.stateDir);
 
   const cloudSecretName = config.cloud.secretName || 'cloud_token';
@@ -156,7 +153,7 @@ export async function handleUiAction(
     }
 
     case 'saveConfig': {
-      const { config: current } = readCurrentConfig(configPath);
+      const { config: current } = readCurrentConfig(ctx.configPath);
       const nextCloud =
         payload.cloud && typeof payload.cloud === 'object'
           ? { ...current.cloud, ...(payload.cloud as Record<string, unknown>) }
@@ -222,7 +219,7 @@ export async function handleUiAction(
       if (!name || !value) {
         throw new Error('Both secret name and non-empty secret value are required');
       }
-      const { config } = readCurrentConfig(configPath);
+      const { config } = readCurrentConfig(ctx.configPath);
       const secrets = createSecretStore(config.stateDir);
       await secrets.set(name, value);
       const nextState = await getUiState(ctx);
@@ -236,7 +233,7 @@ export async function handleUiAction(
     }
 
     case 'rebuildIndex': {
-      const { config } = readCurrentConfig(configPath);
+      const { config } = readCurrentConfig(ctx.configPath);
       const result = buildLocalIndex(config);
       const nextState = await getUiState(ctx);
       return {
@@ -248,7 +245,7 @@ export async function handleUiAction(
     }
 
     case 'testCloud': {
-      const { config } = readCurrentConfig(configPath);
+      const { config } = readCurrentConfig(ctx.configPath);
       const effectiveStateDir =
         typeof payload.stateDir === 'string' && payload.stateDir.trim()
           ? payload.stateDir.trim().replaceAll('\\', '/')
@@ -281,7 +278,7 @@ export async function handleUiAction(
     }
 
     case 'testArchive': {
-      const { config } = readCurrentConfig(configPath);
+      const { config } = readCurrentConfig(ctx.configPath);
       const effectiveStateDir =
         typeof payload.stateDir === 'string' && payload.stateDir.trim()
           ? payload.stateDir.trim().replaceAll('\\', '/')
@@ -323,7 +320,7 @@ export async function handleUiAction(
     }
 
     case 'applyClients': {
-      const { config } = readCurrentConfig(configPath);
+      const { config } = readCurrentConfig(ctx.configPath);
       const rawClients = Array.isArray(payload.clients) ? payload.clients : [];
       const clients = rawClients.filter(
         (c): c is ClientName => c === 'antigravity' || c === 'claude' || c === 'codex'
@@ -350,7 +347,7 @@ export async function handleUiAction(
     }
 
     case 'runDoctor': {
-      const { config } = readCurrentConfig(configPath);
+      const { config } = readCurrentConfig(ctx.configPath);
       const doctor = runCliDoctor({
         repoDir: ctx.repoDir,
         homeDir: ctx.homeDir,
@@ -361,7 +358,7 @@ export async function handleUiAction(
     }
 
     case 'checkUpdate': {
-      const { config } = readCurrentConfig(configPath);
+      const { config } = readCurrentConfig(ctx.configPath);
       const result = await checkForUpdate({
         stateDir: config.stateDir,
         repoDir: ctx.repoDir,
@@ -382,7 +379,7 @@ export async function handleUiAction(
     }
 
     case 'applyUpdate': {
-      const { config } = readCurrentConfig(configPath);
+      const { config } = readCurrentConfig(ctx.configPath);
       const result = await applyUpdate({
         stateDir: config.stateDir,
         repoDir: ctx.repoDir,

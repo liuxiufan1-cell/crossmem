@@ -12,6 +12,7 @@ CrossMem 为 **Antigravity**、**Claude Code** 和 **Codex** 提供统一、Loca
 1. **知识与历史检索（优先使用）**
    - `search_knowledge`：本地 FTS5 + 同义词扩展检索（排序权重：`verified > handbook > unverified`，自动隔离 `archived`）；按需可传 `include_cloud: true` 联合查询云端。
    - `search_history`：离线检索压缩后的 ChatGPT 历史对话快照（`conv-turns.jsonl.gz`）。
+   - `search_legacy_history`：按关键词、记录类型、记录 ID 或会话 ID 查询已建立索引的旧版历史，返回记录标识与时间。
    - `list_notes` / `read_note`：按目录分类或相对路径浏览与读取 Markdown 笔记。
 2. **笔记写入与核验晋升**
    - `write_note`：新建、覆盖或追加笔记（自动留存修改前快照备份并重建本地索引）。

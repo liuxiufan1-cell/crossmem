@@ -3,7 +3,7 @@
   <h1>CrossMem</h1>
   <p><strong>本地优先的三端共享记忆与个人知识库插件</strong></p>
   <p>零常驻后台闭环、Obsidian 双分区管理、SQLite FTS5 + 中文短词召回、三语双栖可视化设置中心、可选 Supabase 同步与直连网盘冷归档</p>
-  <p>v0.3.2 | MIT License | Antigravity / Claude Code / Codex | Node.js &gt;= 22.5 | Windows / macOS / Linux</p>
+  <p>v0.3.3 | MIT License | Antigravity / Claude Code / Codex | Node.js &gt;= 22.5 | Windows / macOS / Linux</p>
   <p><a href="README.md">English</a> | <strong>简体中文</strong> | <a href="README.ja.md">日本語</a></p>
   <p>
     <a href="#界面预览">界面预览</a> |
