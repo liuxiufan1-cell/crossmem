@@ -3,7 +3,7 @@
   <h1>CrossMem</h1>
   <p><strong>Local-First Cross-Client Shared Memory &amp; Knowledge Base Plugin</strong></p>
   <p>Zero-daemon memory loop, Obsidian two-zone vault, SQLite FTS5 + CJK recall, dual-mode trilingual settings UI, optional Supabase sync &amp; direct cloud drive archive</p>
-  <p>v0.3.3 | MIT License | Antigravity / Claude Code / Codex | Node.js &gt;= 22.5 | Windows / macOS / Linux</p>
+  <p>v0.3.4 | MIT License | Antigravity / Claude Code / Codex | Node.js &gt;= 22.5 | Windows / macOS / Linux</p>
   <p><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a> | <a href="README.ja.md">日本語</a></p>
   <p>
     <a href="#preview">Preview</a> |

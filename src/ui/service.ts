@@ -381,6 +381,7 @@ export async function handleUiAction(
     case 'applyUpdate': {
       const { config } = readCurrentConfig(ctx.configPath);
       const result = await applyUpdate({
+        backupLocalChanges: true,
         stateDir: config.stateDir,
         repoDir: ctx.repoDir,
       });

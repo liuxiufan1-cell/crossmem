@@ -258,7 +258,7 @@ function renderDynamicBadges(state: UiState): void {
   setBadge('badgeS3Secret', secretsStatus.s3, dict.secretSaved, dict.secretMissing);
 
   const up = state.updateStatus;
-  const ver = up?.currentVersion || state.version || '0.3.3';
+  const ver = up?.currentVersion || state.version || '0.3.4';
   const verEl = $('badgeVersion');
   verEl.textContent = `v${ver}`;
   verEl.className = 'badge ok';
@@ -421,6 +421,8 @@ function formatActionError(err: unknown): string {
 function formatUpdateFailure(res: Record<string, any>): string {
   const dict = t();
   switch (res.reason) {
+    case 'update_busy':
+      return dict.updateBusy;
     case 'dirty_working_tree':
       return dict.updateDirtyWarn;
     case 'not_git_repo':
@@ -648,14 +650,15 @@ function bindEvents(): void {
         return;
       }
       renderState(res as UiState);
+      const backup = res.backupRef ? ` ${dict.updateBackup}: ${res.backupRef}` : '';
       if (!res.ok) {
-        const msg = formatUpdateFailure(res);
+        const msg = formatUpdateFailure(res) + backup;
         setInlineStatus('updateResult', msg, false);
         showToast(msg, 'err');
         return;
       }
       const msg = res.updated
-        ? dict.formatUpdateDone(String(res.previousVersion), String(res.newVersion))
+        ? dict.formatUpdateDone(String(res.previousVersion), String(res.newVersion)) + backup
         : `${dict.updateUpToDate} (v${res.newVersion})`;
       setInlineStatus('updateResult', msg, true);
       showToast(msg, 'ok');
@@ -668,7 +671,7 @@ async function init(): Promise<void> {
   applyLocale(currentLocale);
 
   if (isMcpApp) {
-    mcpApp = new App({ name: 'CrossMem Settings', version: '0.3.3' }, {});
+    mcpApp = new App({ name: 'CrossMem Settings', version: '0.3.4' }, {});
     mcpApp.ontoolresult = (result: any) => {
       if (result?.structuredContent?.config) {
         renderState(result.structuredContent as UiState);

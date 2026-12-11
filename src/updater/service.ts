@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -50,6 +52,7 @@ export interface ApplyUpdateOptions {
   stateDir: string;
   repoDir?: string;
   remote?: string;
+  backupLocalChanges?: boolean;
   skipInstall?: boolean;
   skipBuild?: boolean;
 }
@@ -57,6 +60,7 @@ export interface ApplyUpdateOptions {
 export interface ApplyUpdateResult {
   ok: boolean;
   updated: boolean;
+  backupRef?: string;
   alreadyUpToDate?: boolean;
   rolledBack?: boolean;
   reason?: string;
@@ -70,7 +74,7 @@ export interface ApplyUpdateResult {
 }
 
 const DEFAULT_REPO = 'liuxiufan1-cell/crossmem';
-const FALLBACK_VERSION = '0.3.3';
+const FALLBACK_VERSION = '0.3.4';
 
 /** Resolve the CrossMem repository root directory containing package.json. */
 export function resolveRepoDir(repoDir?: string): string {
@@ -390,6 +394,38 @@ function runNpmCommand(repoDir: string, args: string[]): { ok: boolean; output: 
 /** Safely fast-forward local git repo, install dependencies if needed, and rebuild. */
 export async function applyUpdate(options: ApplyUpdateOptions): Promise<ApplyUpdateResult> {
   const repoDir = resolveRepoDir(options.repoDir);
+  const previousVersion = readPackageVersion(repoDir);
+  let gitDir: string;
+  try {
+    gitDir = runGit(repoDir, ['rev-parse', '--absolute-git-dir']);
+  } catch {
+    return { ok: false, updated: false, previousVersion, newVersion: previousVersion,
+      reason: 'not_git_repo', message: 'CrossMem installation is not a Git checkout.' };
+  }
+  let lock: DatabaseSync | undefined;
+  try {
+    lock = new DatabaseSync(join(gitDir, 'crossmem-update.sqlite'));
+    lock.exec('BEGIN IMMEDIATE');
+    const result = await applyLockedUpdate(options, repoDir);
+    if (!result.ok && result.backupRef && runGit(repoDir, ['rev-parse', 'HEAD']) === result.previousCommit &&
+        !runGit(repoDir, ['status', '--porcelain'])) {
+      try {
+        runGit(repoDir, ['stash', 'apply', '--index', result.backupRef]);
+      } catch {
+        // Keep the durable reference even when files cannot be reapplied in place.
+      }
+    }
+    return result;
+  } catch (err) {
+    const message = (err as Error).message;
+    return { ok: false, updated: false, previousVersion, newVersion: previousVersion,
+      reason: message.includes('database is locked') ? 'update_busy' : 'update_failed', message };
+  } finally {
+    lock?.close();
+  }
+}
+
+async function applyLockedUpdate(options: ApplyUpdateOptions, repoDir: string): Promise<ApplyUpdateResult> {
   const remote = options.remote || 'origin';
   const previousVersion = readPackageVersion(repoDir);
   const gitInfo = inspectGitRepo(repoDir);
@@ -405,35 +441,39 @@ export async function applyUpdate(options: ApplyUpdateOptions): Promise<ApplyUpd
     };
   }
 
-  if (!gitInfo.workingTreeClean) {
-    return {
-      ok: false,
-      updated: false,
-      reason: 'dirty_working_tree',
-      previousVersion,
-      newVersion: previousVersion,
-      previousCommit: gitInfo.currentCommit,
-      message: 'Working tree has uncommitted changes. Commit or stash them before updating.',
-    };
-  }
-
   const prevCommit = gitInfo.currentCommit;
-
+  let backupRef: string | undefined;
   try {
     runGit(repoDir, ['fetch', remote, '--tags']);
-    runGit(repoDir, ['pull', '--ff-only']);
+    const target = runGit(repoDir, ['rev-parse', '@{upstream}']);
+    const incoming = runGit(repoDir, ['rev-list', '--count', 'HEAD..' + target]);
+    if (incoming !== '0') {
+      // Check ancestry before putting any local work aside.
+      runGit(repoDir, ['merge-base', '--is-ancestor', prevCommit, target]);
+      if (runGit(repoDir, ['status', '--porcelain'])) {
+        if (!options.backupLocalChanges) {
+          return { ok: false, updated: false, reason: 'dirty_working_tree', previousVersion,
+            newVersion: previousVersion, message: 'Local changes detected; automatic update skipped.' };
+        }
+        const id = 'crossmem-update-' + randomUUID();
+        runGit(repoDir, ['-c', 'user.name=CrossMem', '-c', 'user.email=updater@localhost',
+          'stash', 'push', '--include-untracked', '--message', id]);
+        const stash = runGit(repoDir, ['rev-parse', 'refs/stash']);
+        if (!runGit(repoDir, ['show', '-s', '--format=%s', stash]).endsWith(': ' + id)) {
+          throw new Error('Could not verify the update backup.');
+        }
+        backupRef = stash;
+        const ref = 'refs/crossmem/backups/' + id;
+        runGit(repoDir, ['update-ref', ref, stash]);
+        backupRef = ref;
+        if (runGit(repoDir, ['status', '--porcelain'])) throw new Error('Some local changes could not be backed up.');
+      }
+      runGit(repoDir, ['merge', '--ff-only', '--no-overwrite-ignore', target]);
+    }
   } catch (err) {
-    const msg = (err as Error).message || 'git pull --ff-only failed';
-    return {
-      ok: false,
-      updated: false,
-      reason: 'git_pull_failed',
-      previousVersion,
-      newVersion: previousVersion,
-      previousCommit: prevCommit,
-      error: msg,
-      message: `Git update failed (fast-forward only): ${msg}`,
-    };
+    const message = (err as Error).message;
+    return { ok: false, updated: false, reason: 'git_pull_failed', backupRef,
+      previousVersion, newVersion: previousVersion, previousCommit: prevCommit, message, error: message };
   }
 
   const newCommit = runGit(repoDir, ['rev-parse', 'HEAD']);
@@ -460,61 +500,34 @@ export async function applyUpdate(options: ApplyUpdateOptions): Promise<ApplyUpd
     };
   }
 
-  // Check if dependencies changed
-  if (!options.skipInstall) {
-    let changedFiles = '';
+  const dependencyChanges = runGit(repoDir, ['diff', '--name-only', prevCommit, newCommit, '--', 'package.json', 'package-lock.json']);
+  const installDependencies = () => runNpmCommand(repoDir, [existsSync(join(repoDir, 'package-lock.json')) ? 'ci' : 'install']);
+  function rollback(reason: 'build_failed' | 'npm_install_failed', error: string): ApplyUpdateResult {
+    let rolledBack = false;
     try {
-      changedFiles = runGit(repoDir, ['diff', '--name-only', prevCommit, newCommit]);
-    } catch {
-      changedFiles = 'package.json';
-    }
-    const depsChanged = changedFiles
-      .split(/\r?\n/)
-      .some((f) => f === 'package.json' || f === 'package-lock.json');
-
-    if (depsChanged) {
-      const installRes = runNpmCommand(repoDir, ['install']);
-      if (!installRes.ok) {
-        try {
-          runGit(repoDir, ['reset', '--hard', prevCommit]);
-        } catch {
-          // Best-effort rollback
-        }
-        return {
-          ok: false,
-          updated: false,
-          rolledBack: true,
-          reason: 'npm_install_failed',
-          previousVersion,
-          newVersion: previousVersion,
-          previousCommit: prevCommit,
-          error: installRes.output,
-          message: `npm install failed and repository was rolled back to ${prevCommit.slice(0, 7)}.`,
-        };
+      if (runGit(repoDir, ['rev-parse', 'HEAD']) === newCommit) {
+        runGit(repoDir, ['reset', '--keep', prevCommit]);
+        const depsOk = options.skipInstall || !dependencyChanges || installDependencies().ok;
+        const previousPackage = JSON.parse(readFileSync(join(repoDir, 'package.json'), 'utf8'));
+        rolledBack = Boolean(depsOk && (options.skipBuild || !previousPackage.scripts?.build ||
+          runNpmCommand(repoDir, ['run', 'build']).ok));
       }
+    } catch {
+      // Report an incomplete rollback and keep the local backup accessible.
     }
+    return { ok: false, updated: false, rolledBack, backupRef,
+      reason: rolledBack ? reason : 'rollback_incomplete', previousVersion,
+      newVersion: readPackageVersion(repoDir), previousCommit: prevCommit, error,
+      message: rolledBack ? 'Update failed. The previous installation was restored.' : 'Update failed and recovery is incomplete.' };
   }
 
+  if (!options.skipInstall && dependencyChanges) {
+    const install = installDependencies();
+    if (!install.ok) return rollback('npm_install_failed', install.output);
+  }
   if (!options.skipBuild) {
-    const buildRes = runNpmCommand(repoDir, ['run', 'build']);
-    if (!buildRes.ok) {
-      try {
-        runGit(repoDir, ['reset', '--hard', prevCommit]);
-      } catch {
-        // Best-effort rollback
-      }
-      return {
-        ok: false,
-        updated: false,
-        rolledBack: true,
-        reason: 'build_failed',
-        previousVersion,
-        newVersion: previousVersion,
-        previousCommit: prevCommit,
-        error: buildRes.output,
-        message: `npm run build failed and repository was rolled back to ${prevCommit.slice(0, 7)}.`,
-      };
-    }
+    const build = runNpmCommand(repoDir, ['run', 'build']);
+    if (!build.ok) return rollback('build_failed', build.output);
   }
 
   const newVersion = readPackageVersion(repoDir);
@@ -537,6 +550,7 @@ export async function applyUpdate(options: ApplyUpdateOptions): Promise<ApplyUpd
     newVersion,
     previousCommit: prevCommit,
     newCommit,
+    backupRef,
     needsRestart: true,
     message: `Updated CrossMem from v${previousVersion} to v${newVersion}. Restart AI clients to apply.`,
   };

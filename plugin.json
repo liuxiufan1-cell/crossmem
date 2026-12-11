@@ -1,7 +1,7 @@
 {
   "name": "crossmem",
   "displayName": "CrossMem",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "logo": "assets/logo.svg",
   "description": "Local-first cross-client shared memory and knowledge base plugin for Antigravity, Claude Code, and Codex.",
   "license": "MIT",

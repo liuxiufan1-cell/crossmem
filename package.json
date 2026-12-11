@@ -1,6 +1,6 @@
 {
   "name": "crossmem",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Cross-client shared memory and personal knowledge plugin for Antigravity, Claude Code, and Codex (Local-First, optional cloud sync and cold archive).",
   "type": "module",
   "main": "dist/src/mcp/server.js",

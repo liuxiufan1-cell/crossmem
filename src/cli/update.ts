@@ -102,7 +102,8 @@ async function main(): Promise<number> {
     }
 
     if (args.apply && !args.check) {
-      const res = await applyUpdate({ stateDir: config.stateDir });
+      const res = await applyUpdate({ stateDir: config.stateDir, backupLocalChanges: !args.quiet });
+      if (res.backupRef) log('[CrossMem] Local changes backed up: ' + res.backupRef);
       if (!res.ok) {
         logErr(`[CrossMem] ${res.message}`);
         return 1;
@@ -128,7 +129,8 @@ async function main(): Promise<number> {
     }
 
     log(`[CrossMem] New version v${checked.latestVersion} found (current v${checked.currentVersion}). Updating...`);
-    const applied = await applyUpdate({ stateDir: config.stateDir });
+    const applied = await applyUpdate({ stateDir: config.stateDir, backupLocalChanges: !args.quiet });
+    if (applied.backupRef) log('[CrossMem] Local changes backed up: ' + applied.backupRef);
     if (!applied.ok) {
       logErr(`[CrossMem] ${applied.message}`);
       return 1;

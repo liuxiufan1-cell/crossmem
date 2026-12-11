@@ -97,6 +97,8 @@ export interface UiDict {
   lblUpdateRepo: string;
   updateUpToDate: string;
   updateAvailablePrefix: string;
+  updateBackup: string;
+  updateBusy: string;
   updateDirtyWarn: string;
   errMcpStale: string;
   updateNotGitRepo: string;
@@ -236,6 +238,8 @@ export const I18N: Record<Locale, UiDict> = {
     lblUpdateRepo: '更新源仓库',
     updateUpToDate: '已是最新版本',
     updateAvailablePrefix: '发现新版本: v',
+    updateBackup: '本地修改已备份，恢复标识',
+    updateBusy: '更新正在进行，请稍后再试',
     updateDirtyWarn: '工作区有未提交修改，请先处理后再更新',
     errMcpStale: '当前运行的 CrossMem MCP 服务仍是旧版本，请完全重启客户端或重载 MCP 服务后再试。',
     updateNotGitRepo: '当前安装目录不是 Git 仓库，无法自动更新。',
@@ -374,6 +378,8 @@ export const I18N: Record<Locale, UiDict> = {
     lblUpdateRepo: 'Update Repository',
     updateUpToDate: 'Up to date',
     updateAvailablePrefix: 'Update available: v',
+    updateBackup: 'Local changes backed up; recovery reference',
+    updateBusy: 'An update is already running',
     updateDirtyWarn: 'Working tree has uncommitted changes; commit or stash first',
     errMcpStale: 'The running CrossMem MCP server is an older version. Please restart your AI client or reload the MCP server and try again.',
     updateNotGitRepo: 'Current installation directory is not a git repository; cannot auto-update.',
@@ -512,6 +518,8 @@ export const I18N: Record<Locale, UiDict> = {
     lblUpdateRepo: '更新元リポジトリ',
     updateUpToDate: '最新バージョンです',
     updateAvailablePrefix: '新版あり: v',
+    updateBackup: 'ローカルの変更を保存しました。復元用の参照',
+    updateBusy: '更新処理が進行中です',
     updateDirtyWarn: '未コミットの変更があるため自動更新できません',
     errMcpStale: '実行中の CrossMem MCP サーバーが旧バージョンです。クライアントを再起動するか MCP を再読み込みしてください。',
     updateNotGitRepo: '現在のインストール先は Git リポジトリではないため自動更新できません。',

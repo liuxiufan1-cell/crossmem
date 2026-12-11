@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.4] - 2026-12-11
+
+- Manual updates check for incoming changes first. When an update is available, local edits and untracked files are saved in a recoverable Git backup before a fast-forward upgrade.
+- The settings panel displays the backup reference. Unattended updates still skip modified checkouts, and concurrent updates are serialized.
+
 ## [0.3.3] - 2026-12-11
 
 - Let the update CLI drain pending work before exiting on Windows.

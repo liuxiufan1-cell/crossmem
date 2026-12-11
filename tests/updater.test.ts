@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { handleUiAction } from '../src/ui/service.js';
 import { buildConfig } from '../src/config/loader.js';
 import { processSessionStartUpdate } from '../src/hooks/runner.js';
 import {
@@ -210,6 +211,54 @@ describe('CrossMem Auto-Updater (v0.3.1)', () => {
     expect(okRes.newVersion).toBe('0.3.2');
     expect(okRes.needsRestart).toBe(true);
     expect(readUpdateState(stateDir)?.updateAvailable).toBe(false);
+  });
+
+  it('updates from the settings action, preserving staged, unstaged and untracked work in a recoverable backup', async () => {
+    const { localDir, workDir, stateDir } = makeGitPair();
+    const configPath = join(makeTempDir('crossmem-config-'), 'config.json');
+    writeFileSync(configPath, JSON.stringify({ stateDir, vaultDir: makeTempDir('crossmem-vault-') }));
+    const context = { configPath, repoDir: localDir };
+    const original = git(localDir, ['rev-parse', 'HEAD']);
+    writeFileSync(join(localDir, 'notes.txt'), 'staged');
+    git(localDir, ['add', 'notes.txt']);
+    writeFileSync(join(localDir, 'notes.txt'), 'working copy');
+    writeFileSync(join(localDir, 'draft.txt'), 'untracked');
+
+    const current = await handleUiAction('applyUpdate', {}, context);
+    expect(current.alreadyUpToDate).toBe(true);
+    expect(current.backupRef).toBeUndefined();
+    expect(readFileSync(join(localDir, 'draft.txt'), 'utf8')).toBe('untracked');
+
+    writeFileSync(join(workDir, 'package.json'), JSON.stringify({
+      name: 'crossmem', version: '0.3.2', scripts: { build: 'node --version' },
+    }));
+    git(workDir, ['commit', '-am', 'release update']);
+    git(workDir, ['push']);
+    const result = await handleUiAction('applyUpdate', {}, context);
+    expect(result.ok).toBe(true);
+    expect(result.updated).toBe(true);
+    expect(result.backupRef).toMatch(/^refs\/crossmem\/backups\//);
+    expect(JSON.parse(readFileSync(join(localDir, 'package.json'), 'utf8')).version).toBe('0.3.2');
+    git(localDir, ['switch', '--detach', original]);
+    git(localDir, ['stash', 'apply', '--index', String(result.backupRef)]);
+    expect(git(localDir, ['show', ':notes.txt'])).toBe('staged');
+    expect(readFileSync(join(localDir, 'notes.txt'), 'utf8')).toBe('working copy');
+    expect(readFileSync(join(localDir, 'draft.txt'), 'utf8')).toBe('untracked');
+  });
+
+  it('recovers the old checkout and local drafts when the new build fails', async () => {
+    const { localDir, workDir, stateDir } = makeGitPair();
+    const original = git(localDir, ['rev-parse', 'HEAD']);
+    writeFileSync(join(workDir, 'package.json'), JSON.stringify({ name: 'crossmem', version: '0.3.2',
+      scripts: { build: 'node -e "process.exit(1)"' } }));
+    git(workDir, ['commit', '-am', 'broken build']);
+    git(workDir, ['push']);
+    writeFileSync(join(localDir, 'draft.txt'), 'recover this');
+    const result = await applyUpdate({ repoDir: localDir, stateDir, backupLocalChanges: true, skipInstall: true });
+    expect(result.reason).toBe('build_failed');
+    expect(git(localDir, ['rev-parse', 'HEAD'])).toBe(original);
+    expect(readFileSync(join(localDir, 'draft.txt'), 'utf8')).toBe('recover this');
+    expect(git(localDir, ['cat-file', '-t', result.backupRef!])).toBe('commit');
   });
 
   it('handles SessionStart zero-blocking update notice and optional background autoApply', async () => {
