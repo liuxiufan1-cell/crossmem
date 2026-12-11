@@ -1,6 +1,6 @@
 {
   "name": "crossmem",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Local-first cross-client shared memory and knowledge base plugin for Codex.",
   "license": "MIT",
   "keywords": ["mcp", "memory", "knowledge-base", "obsidian", "sqlite"],

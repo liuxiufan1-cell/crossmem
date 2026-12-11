@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig } from '../config/loader.js';
+import { loadConfig, resolveConfigPath } from '../config/loader.js';
 import type { CrossmemConfig } from '../config/schema.js';
 import {
   getSessionLastRequest,
@@ -81,6 +81,7 @@ function isDuplicatePrompt(stateDir: string, conversationId: string, promptText:
 }
 
 export interface SessionStartUpdateOptions {
+  configPath?: string;
   repoDir?: string;
   spawnBackground?: (args: string[]) => void;
 }
@@ -116,7 +117,9 @@ export async function processSessionStartUpdate(
   const currentVersion = readPackageVersion(repoDir);
   const state = readUpdateState(config.stateDir);
   const intervalMs = (config.update.checkIntervalHours ?? 24) * 3600 * 1000;
-  const triggerBg = options.spawnBackground ?? ((args: string[]) => defaultSpawnUpdateCli(args, repoDir));
+  const launch = options.spawnBackground ?? ((args: string[]) => defaultSpawnUpdateCli(args, repoDir));
+  const triggerBg = (args: string[]) =>
+    launch([...args, '--config', options.configPath ?? resolveConfigPath()]);
 
   const lastCheckedMs = state?.lastCheckedAt ? Date.parse(state.lastCheckedAt) : NaN;
   const cacheExpired =
@@ -159,7 +162,8 @@ export async function runHook(
   client: string,
   event: string,
   payload: Record<string, any>,
-  config: CrossmemConfig = loadConfig()
+  config: CrossmemConfig = loadConfig(),
+  configPath?: string
 ): Promise<Record<string, unknown>> {
   const cwd = String(payload.cwd || payload.workspacePaths?.[0] || '');
   const sessionId = String(payload.session_id || payload.conversationId || payload.sessionId || '').trim();
@@ -210,7 +214,7 @@ export async function runHook(
     }
 
     try {
-      const updateNotice = await processSessionStartUpdate(config);
+      const updateNotice = await processSessionStartUpdate(config, { configPath });
       if (updateNotice) notices.push(updateNotice);
     } catch {}
 
@@ -315,10 +319,10 @@ if (isMain) {
   try {
     const client = getArg('--client') || 'antigravity';
     const event = getArg('--event') || 'user-prompt';
-    const configPath = getArg('--config');
+    const configPath = resolve(getArg('--config') || resolveConfigPath());
     const raw = readStdinText();
     const payload = raw.trim() ? JSON.parse(raw) : {};
-    const out = await runHook(client, event, payload, loadConfig(configPath || undefined));
+    const out = await runHook(client, event, payload, loadConfig(configPath), configPath);
     process.stdout.write(JSON.stringify(out) + '\n');
   } catch {
     process.stdout.write('{}\n');

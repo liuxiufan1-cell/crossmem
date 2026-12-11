@@ -258,7 +258,7 @@ function renderDynamicBadges(state: UiState): void {
   setBadge('badgeS3Secret', secretsStatus.s3, dict.secretSaved, dict.secretMissing);
 
   const up = state.updateStatus;
-  const ver = up?.currentVersion || state.version || '0.3.1';
+  const ver = up?.currentVersion || state.version || '0.3.2';
   const verEl = $('badgeVersion');
   verEl.textContent = `v${ver}`;
   verEl.className = 'badge ok';
@@ -668,7 +668,7 @@ async function init(): Promise<void> {
   applyLocale(currentLocale);
 
   if (isMcpApp) {
-    mcpApp = new App({ name: 'CrossMem Settings', version: '0.3.1' }, {});
+    mcpApp = new App({ name: 'CrossMem Settings', version: '0.3.2' }, {});
     mcpApp.ontoolresult = (result: any) => {
       if (result?.structuredContent?.config) {
         renderState(result.structuredContent as UiState);

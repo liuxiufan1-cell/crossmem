@@ -23,7 +23,7 @@ export function createSecretStore(stateDir: string): SecretStore {
 
   async function readWindowsDpapi(filePath: string): Promise<string> {
     const escaped = filePath.replace(/'/g, "''");
-    const psCmd = `$s=Import-Clixml -LiteralPath '${escaped}'; $p=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try { [Console]::Out.Write([Runtime.InteropServices.Marshal]::PtrToStringBSTR($p)) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) }`;
+    const psCmd = `$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; $s=Import-Clixml -LiteralPath '${escaped}'; $p=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s); try { [Console]::Out.Write([Runtime.InteropServices.Marshal]::PtrToStringBSTR($p)) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p) }`;
     const { stdout } = await execFileAsync(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', psCmd],
@@ -34,7 +34,7 @@ export function createSecretStore(stateDir: string): SecretStore {
 
   async function writeWindowsDpapi(filePath: string, value: string): Promise<void> {
     const escaped = filePath.replace(/'/g, "''");
-    const psCmd = `$raw=[Console]::In.ReadToEnd(); $sec=ConvertTo-SecureString -String $raw -AsPlainText -Force; Export-Clixml -LiteralPath '${escaped}' -InputObject $sec`;
+    const psCmd = `$ErrorActionPreference='Stop'; [Console]::InputEncoding=[Text.Encoding]::UTF8; $raw=[Console]::In.ReadToEnd(); $sec=[Security.SecureString]::new(); try { foreach ($ch in $raw.ToCharArray()) { $sec.AppendChar($ch) }; $sec.MakeReadOnly(); Export-Clixml -LiteralPath '${escaped}' -InputObject $sec } finally { $sec.Dispose() }`;
     await new Promise<void>((resolvePromise, rejectPromise) => {
       const child = execFile(
         'powershell.exe',

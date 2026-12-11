@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.2] - 2026-12-11
+
+- Preserve UTF-8 input and output for Windows DPAPI credential storage.
+- Keep the selected configuration when launching background update checks and automatic updates.
+- Hide Windows console windows for Git and npm subprocesses during updates.
+- Resolve the installed configuration for doctor and quote Windows Codex hook arguments.
+
 ## [0.3.1] - 2026-12-09
 
 ### Added

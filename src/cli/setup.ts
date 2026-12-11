@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeF
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { loadConfig } from '../config/loader.js';
+import { loadConfig, resolveConfigPath } from '../config/loader.js';
 import { buildLocalIndex } from '../storage/index-db.js';
 
 export type ClientName = 'antigravity' | 'claude' | 'codex';
@@ -368,7 +368,11 @@ function installCodex(
   );
 
   const nodeCmd = nodePosix.includes(' ') ? `"${nodePosix}"` : nodePosix;
-  const makeCmd = (evt: string) => `${nodeCmd} ${runnerJs} --config ${configPosix} --client codex --event ${evt}`;
+  const makeCmd = (evt: string, windows = process.platform === 'win32') => {
+    // A quoted executable at the start of a PowerShell command is parsed as a string.
+    const executable = windows ? 'node' : nodeCmd;
+    return `${executable} "${runnerJs}" --config "${configPosix}" --client codex --event ${evt}`;
+  };
   writeJsonFile(
     join(repoDir, 'plugin', 'hooks', 'codex-hooks.json'),
     {
@@ -380,7 +384,7 @@ function installCodex(
               {
                 type: 'command',
                 command: makeCmd('session-start'),
-                commandWindows: makeCmd('session-start'),
+                commandWindows: makeCmd('session-start', true),
                 timeout: 5,
               },
             ],
@@ -392,7 +396,7 @@ function installCodex(
               {
                 type: 'command',
                 command: makeCmd('user-prompt'),
-                commandWindows: makeCmd('user-prompt'),
+                commandWindows: makeCmd('user-prompt', true),
                 timeout: 5,
               },
             ],
@@ -404,7 +408,7 @@ function installCodex(
               {
                 type: 'command',
                 command: makeCmd('stop'),
-                commandWindows: makeCmd('stop'),
+                commandWindows: makeCmd('stop', true),
                 timeout: 5,
               },
             ],
@@ -536,8 +540,10 @@ export function runSetup(options: SetupOptions = {}): SetupResult {
 export function runDoctor(options: SetupOptions = {}): DoctorResult {
   const repoDir = resolve(options.repoDir ?? defaultRepoDir());
   const homeDir = resolve(options.homeDir ?? homedir());
-  const stateDir = resolve(options.stateDir ?? join(homeDir, '.crossmem', 'state'));
-  const configPath = join(stateDir, 'config.json');
+  const configPath = options.stateDir
+    ? resolve(options.stateDir, 'config.json')
+    : resolveConfigPath(homeDir, repoDir);
+  const stateDir = dirname(configPath);
   const checks: DoctorCheck[] = [];
 
   const nodeVer = checkNodeVersion();

@@ -524,7 +524,7 @@ const html = `<!doctype html>
           </div>
           <div class="card-body">
             <div class="row">
-              <span id="badgeVersion" class="badge">v0.3.1</span>
+              <span id="badgeVersion" class="badge">v0.3.2</span>
               <span id="badgeUpdateState" class="badge" data-i18n="checking">检测中</span>
               <a id="updateReleaseLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none; font-size:12px; color:var(--accent-2); text-decoration:none; font-weight:600;" data-i18n="linkReleaseNotes">查看更新说明</a>
             </div>

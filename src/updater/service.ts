@@ -70,7 +70,7 @@ export interface ApplyUpdateResult {
 }
 
 const DEFAULT_REPO = 'liuxiufan1-cell/crossmem';
-const FALLBACK_VERSION = '0.3.1';
+const FALLBACK_VERSION = '0.3.2';
 
 /** Resolve the CrossMem repository root directory containing package.json. */
 export function resolveRepoDir(repoDir?: string): string {
@@ -181,6 +181,7 @@ export async function writeUpdateState(stateDir: string, state: UpdateState): Pr
 
 function runGit(repoDir: string, args: string[]): string {
   return execFileSync('git', args, {
+    windowsHide: true,
     cwd: repoDir,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -371,6 +372,7 @@ function runNpmCommand(repoDir: string, args: string[]): { ok: boolean; output: 
   const res =
     process.platform === 'win32'
       ? spawnSync('cmd.exe', ['/c', 'npm', ...args], {
+          windowsHide: true,
           cwd: repoDir,
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'pipe'],

@@ -234,6 +234,12 @@ describe('CrossMem Auto-Updater (v0.3.1)', () => {
     });
 
     const spawned: string[][] = [];
+    const configPath = join(vaultDir, 'custom config.json');
+    const backgroundOptions = {
+      configPath,
+      repoDir: localDir,
+      spawnBackground: (args: string[]) => spawned.push(args),
+    };
     const noticeManual = await processSessionStartUpdate(config, {
       repoDir: localDir,
       spawnBackground: (args) => spawned.push(args),
@@ -244,12 +250,17 @@ describe('CrossMem Auto-Updater (v0.3.1)', () => {
 
     // Enable autoApply on clean git repo
     config.update.autoApply = true;
-    const noticeAuto = await processSessionStartUpdate(config, {
-      repoDir: localDir,
-      spawnBackground: (args) => spawned.push(args),
-    });
+    const noticeAuto = await processSessionStartUpdate(config, backgroundOptions);
     expect(noticeAuto).toContain('自动更新');
     expect(noticeAuto).toContain('v0.3.2');
-    expect(spawned).toEqual([['--apply', '--quiet']]);
+    expect(spawned).toEqual([['--apply', '--quiet', '--config', configPath]]);
+    await writeUpdateState(stateDir, {
+      currentVersion: '0.3.1',
+      latestVersion: '0.3.1',
+      updateAvailable: false,
+      lastCheckedAt: new Date(0).toISOString(),
+    });
+    await processSessionStartUpdate(config, backgroundOptions);
+    expect(spawned.at(-1)).toEqual(['--check', '--quiet', '--config', configPath]);
   });
 });

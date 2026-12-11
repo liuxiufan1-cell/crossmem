@@ -51,6 +51,7 @@ describe('One-Command Plugin Installer (setup & doctor)', () => {
       repoDir,
       homeDir,
       nodePath: 'C:/Program Files/nodejs/node.exe',
+      stateDir: join(homeDir, 'custom state'),
       clients: ['antigravity', 'claude', 'codex'],
     });
 
@@ -84,7 +85,8 @@ describe('One-Command Plugin Installer (setup & doctor)', () => {
     expect(existsSync(join(repoDir, 'plugin', '.codex-plugin', 'mcp.json'))).toBe(true);
 
     // Doctor check should pass all checks
-    const doc = runDoctor({ repoDir, homeDir, vaultDir: res.vaultDir, stateDir: res.stateDir });
+    const doc = runDoctor({ repoDir, homeDir });
+    expect(doc.checks.find(check => check.name === 'config.json')?.detail).toBe(res.configPath);
     expect(doc.ok).toBe(true);
     expect(doc.checks.every((c) => c.status === 'PASS')).toBe(true);
   });

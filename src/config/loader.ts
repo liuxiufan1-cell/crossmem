@@ -27,11 +27,26 @@ export function defaultHomeRoot(): string {
   return join(homedir(), '.crossmem');
 }
 
-export function resolveConfigPath(): string {
+export function resolveConfigPath(homeDir = homedir(), repoDir = PKG_ROOT): string {
   if (process.env.CROSSMEM_CONFIG?.trim()) {
     return resolve(process.env.CROSSMEM_CONFIG.trim());
   }
-  return join(defaultHomeRoot(), 'config.json');
+  const root = join(homeDir, '.crossmem');
+  const legacy = join(root, 'config.json');
+  if (existsSync(legacy)) return legacy;
+  // Setup records the selected config in the generated local plugin manifest.
+  const manifests = [
+    join(repoDir, 'plugin', '.mcp.json'),
+    join(repoDir, 'plugin', '.codex-plugin', 'mcp.json'),
+    join(homeDir, '.gemini', 'config', 'plugins', 'crossmem', 'mcp_config.json'),
+  ];
+  for (const manifest of manifests) {
+    if (!existsSync(manifest)) continue;
+    const plugin = JSON.parse(readFileSync(manifest, 'utf8'));
+    const installed = plugin.mcpServers?.crossmem?.env?.CROSSMEM_CONFIG;
+    if (typeof installed === 'string' && installed.trim()) return resolve(installed);
+  }
+  return join(root, 'state', 'config.json');
 }
 
 export function buildConfig(overrides: Partial<CrossmemConfigInput> = {}): CrossmemConfig {
