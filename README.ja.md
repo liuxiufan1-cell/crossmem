@@ -1,8 +1,8 @@
 <div align="center">
   <img src="assets/logo.svg" width="76" height="76" alt="CrossMem Logo" />
   <h1>CrossMem</h1>
-  <p><strong>Local-First マルチクライアント共有メモリ＆ナレッジベースプラグイン</strong></p>
-  <p>常駐プロセス不要の自動メモリループ、Obsidian 2 分割管理、SQLite FTS5 + CJK 検索、3 言語ビジュアル設定 UI、任意の Supabase 同期＆クラウド直結アーカイブ</p>
+  <p><strong>複数の AI クライアントで記憶を共有できる、ローカル優先の個人用ナレッジベース</strong></p>
+  <p>AI クライアントを切り替えても、前回の続きから作業できます。タスクカードには進捗、確認済みの結果、次にやることが残ります。<br />言語をまたいで手元の資料を検索し、プロジェクトのタイムラインで経緯を振り返り、成果を Obsidian のノートにまとめられます。</p>
   <p>Antigravity · Claude Code · Codex · Hermes</p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
@@ -30,7 +30,7 @@
   </picture>
 </p>
 
-> Local-First・Python 不要。ノート・全文検索インデックス・要約メモリはすべて自分の PC 内に保存され、**Antigravity**・**Claude Code**・**Codex** を切り替えても文脈が途切れません。
+> ノート、タスクカード、会話の要約は手元の端末に保存されます。Python や常駐サービスは不要です。SQLite FTS5 の全文検索に加え、必要に応じてローカルの意味検索、Supabase 同期、クラウドストレージへのアーカイブを利用できます。
 
 ---
 
@@ -39,7 +39,7 @@
 <table>
   <tr>
     <th width="50%">3 階層プログレッシブストレージ</th>
-    <th width="50%">常駐プロセス不要の 3 クライアント連携</th>
+    <th width="50%">クライアント間の記憶共有と引き継ぎ</th>
   </tr>
   <tr>
     <td>
@@ -47,8 +47,8 @@
       <p>ホット層は 100% ローカル（Obsidian + SQLite FTS5）。任意の Supabase ウォーム層は精製カードと統計のみ同期し、コールド層で Google Drive / WebDAV / S3 へ保存できます。</p>
     </td>
     <td>
-      <img src="docs/images/card-lifecycle.svg" alt="ライフサイクルループ" width="100%" />
-      <p><code>SessionStart</code>・<code>PreInvocation</code>・<code>Stop</code> フックにより毎ターン自動で機密マスキングと要約を行い、3 端末間で記憶を共有します。</p>
+      <img src="docs/images/card-lifecycle.svg" alt="クライアント間の記憶共有と引き継ぎ" width="100%" />
+      <p>フック対応のクライアントでは、<code>SessionStart</code> で進捗を読み込み、<code>PreInvocation</code> または <code>UserPromptSubmit</code> で関連資料を探し、<code>Stop</code> で会話の要約や作業の区切りを保存します。</p>
     </td>
   </tr>
   <tr>
@@ -62,7 +62,7 @@
     </td>
     <td>
       <img src="docs/images/card-clients.svg" alt="クライアント連携と簡単導入" width="100%" />
-      <p>Antigravity ではサイドバーに MCP App として埋め込み表示、Claude Code / Codex では <code>npm run ui</code> で同一の 3 言語設定画面をブラウザ起動できます。</p>
+      <p>Antigravity のサイドバー、または <code>npm run ui</code> で開くブラウザ画面で、接続先の管理、モデルの選択、進捗の確認ができます。日本語、英語、簡体字中国語に対応しています。</p>
     </td>
   </tr>
 </table>
@@ -101,7 +101,7 @@
 
 <h2 id="主な機能">実装済み機能</h2>
 
-1. **常駐プロセス不要の 3 クライアント自動メモリループ**
+1. **常駐サービス不要の記憶共有とタスクの引き継ぎ**
    - `SessionStart`：プロジェクトを自動識別（新規は自動プロフィール作成）し、直近の要約メモリと引き継ぎを注入。
    - `PreInvocation / UserPromptSubmit`：重複除外した上でローカルカードと要約履歴を検索し、背景情報を自動注入。
    - `Stop`：秘密鍵・トークンをマスキングした上で「目的・結論・変更ファイル」を `session-memories.db` に保存。
@@ -195,7 +195,7 @@ curl -fsSL https://raw.githubusercontent.com/liuxiufan1-cell/crossmem/main/insta
 ### 診断＆ビジュアル設定センター
 
 ```powershell
-# 環境・インデックス・3 クライアント接続の一括診断
+# 環境・インデックス・クライアント接続の一括診断
 npm run doctor
 
 # 3 言語対応のビジュアル設定センターを開く（Antigravity ではサイドバーの CrossMem Settings からも起動可）

@@ -1,8 +1,8 @@
 <div align="center">
   <img src="assets/logo.svg" width="76" height="76" alt="CrossMem Logo" />
   <h1>CrossMem</h1>
-  <p><strong>Local-First Cross-Client Shared Memory &amp; Knowledge Base Plugin</strong></p>
-  <p>Zero-daemon memory loop, Obsidian two-zone vault, SQLite FTS5 + CJK recall, dual-mode trilingual settings UI, optional Supabase sync &amp; direct cloud drive archive</p>
+  <p><strong>Local-first shared memory and a personal knowledge base for AI assistants</strong></p>
+  <p>Switch AI clients and pick up where you left off. Task cards track progress, verified results and next steps.<br />Search local notes across languages, review the project timeline and save milestones to Obsidian.</p>
   <p>Antigravity · Claude Code · Codex · Hermes</p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
@@ -30,7 +30,7 @@
   </picture>
 </p>
 
-> Local-first, zero Python dependencies. Your notes, FTS5 search index, and distilled session memories stay on your own machine—switch between **Antigravity**, **Claude Code**, and **Codex** without losing context.
+> Notes, task cards and conversation summaries stay on your computer. CrossMem uses SQLite FTS5 with optional local semantic search. No Python or background service is required. Supabase sync and cloud drive archiving are optional.
 
 ---
 
@@ -39,7 +39,7 @@
 <table>
   <tr>
     <th width="50%">Three-Tier Progressive Storage</th>
-    <th width="50%">Zero-Daemon Three-Client Loop</th>
+    <th width="50%">Shared memory and task handoffs</th>
   </tr>
   <tr>
     <td>
@@ -47,8 +47,8 @@
       <p>Hot layer stays 100% local (Obsidian + SQLite FTS5); optional Supabase warm layer stores only refined cards &amp; study metrics; cold layer archives raw exports to Google Drive, WebDAV, or S3/R2.</p>
     </td>
     <td>
-      <img src="docs/images/card-lifecycle.svg" alt="Lifecycle Loop" width="100%" />
-      <p>Automatic <code>SessionStart</code>, <code>PreInvocation</code>, and <code>Stop</code> hooks distill and redact secrets after every turn, keeping all 3 clients in sync with zero background daemons.</p>
+      <img src="docs/images/card-lifecycle.svg" alt="Shared memory and task handoffs" width="100%" />
+      <p>In clients with hooks, <code>SessionStart</code> loads project progress, <code>PreInvocation</code> or <code>UserPromptSubmit</code> finds relevant context, and <code>Stop</code> saves a summary or a checkpoint.</p>
     </td>
   </tr>
   <tr>
@@ -62,7 +62,7 @@
     </td>
     <td>
       <img src="docs/images/card-clients.svg" alt="Clients &amp; Setup" width="100%" />
-      <p>Embedded MCP App sidebar UI in Antigravity plus <code>npm run ui</code> loopback web settings for Claude Code &amp; Codex—both sharing the exact same config and encrypted secrets.</p>
+      <p>Open Settings in the Antigravity sidebar or run <code>npm run ui</code> in a terminal to manage clients, choose a model and review tasks in your browser. The interface supports English, Simplified Chinese and Japanese.</p>
     </td>
   </tr>
 </table>
@@ -101,7 +101,7 @@
 
 <h2 id="features">Implemented Features</h2>
 
-1. **Zero-Daemon Three-Client Lifecycle Loop**
+1. **Shared memory and task handoffs without a background service**
    - `SessionStart`: Detects the active project (auto-creates a profile card for new projects) and injects recent distilled memories plus project handoffs.
    - `PreInvocation / UserPromptSubmit`: Deduplicates prompts, searches local knowledge cards and distilled history, and injects relevant context automatically.
    - `Stop`: Redacts secrets, extracts goals/conclusions/touched files after every turn, and persists to shared `session-memories.db`.
@@ -196,7 +196,7 @@ curl -fsSL https://raw.githubusercontent.com/liuxiufan1-cell/crossmem/main/insta
 ### Diagnostics &amp; Visual Settings Center
 
 ```powershell
-# Run environment & 3-client diagnostics
+# Run environment & client diagnostics
 npm run doctor
 
 # Open the trilingual visual settings center in your browser (or via "CrossMem Settings" in Antigravity)

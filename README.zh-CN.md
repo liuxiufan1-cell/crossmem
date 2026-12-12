@@ -1,8 +1,8 @@
 <div align="center">
   <img src="assets/logo.svg" width="76" height="76" alt="CrossMem Logo" />
   <h1>CrossMem</h1>
-  <p><strong>本地优先的三端共享记忆与个人知识库插件</strong></p>
-  <p>零常驻后台闭环、Obsidian 双分区管理、SQLite FTS5 + 中文短词召回、三语双栖可视化设置中心、可选 Supabase 同步与直连网盘冷归档</p>
+  <p><strong>本地优先的多端 AI 共享记忆与个人知识库插件</strong></p>
+  <p>换个 AI 客户端，也能从上次停下的地方继续。任务卡会记录进度、已验证的结果和下一步。<br />你可以跨语言检索本地资料，沿项目时间线回顾进展，把阶段成果整理成 Obsidian 笔记。</p>
   <p>Antigravity · Claude Code · Codex · Hermes</p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
@@ -30,7 +30,7 @@
   </picture>
 </p>
 
-> 本地优先、零 Python 依赖。所有 Markdown 笔记、全文索引与精简会话记忆都留在你自己的电脑上——在 **Antigravity**、**Claude Code** 和 **Codex** 之间随时切换，接续已保存的工作。
+> 笔记、任务卡和会话摘要保存在本机，无需 Python 或常驻后台服务。CrossMem 支持 SQLite FTS5 全文检索和可选的本地语义模型。你也可以按需启用 Supabase 同步和网盘冷归档。
 
 ---
 
@@ -39,7 +39,7 @@
 <table>
   <tr>
     <th width="50%">三阶渐进式存储架构</th>
-    <th width="50%">零后台三端自动记忆闭环</th>
+    <th width="50%">多端自动记忆与接续</th>
   </tr>
   <tr>
     <td>
@@ -47,8 +47,8 @@
       <p>热层 100% 留在本机（Obsidian + SQLite FTS5）；可选 Supabase 温层只存精炼知识卡与调用统计；冷层支持将原始导出大包归档至 Google Drive、WebDAV 或 S3/R2。</p>
     </td>
     <td>
-      <img src="docs/images/card-lifecycle.svg" alt="零后台三端自动记忆闭环" width="100%" />
-      <p>通过 <code>SessionStart</code>、<code>PreInvocation</code> 与 <code>Stop</code> 钩子在每轮对话自动脱敏提取结论并注入背景，三端实时互通，无常驻后台进程。</p>
+      <img src="docs/images/card-lifecycle.svg" alt="多端自动记忆与接续" width="100%" />
+      <p>在支持钩子的客户端，<code>SessionStart</code> 加载项目进度，<code>PreInvocation</code> 或 <code>UserPromptSubmit</code> 查找相关资料，<code>Stop</code> 保存会话摘要或任务断点。</p>
     </td>
   </tr>
   <tr>
@@ -61,8 +61,8 @@
       <p>将 <code>00_AI知识库/</code>（折叠交给 AI 全权读写）与 <code>01_我的空间/</code>（精简领域手册与个人手写笔记，检索权重更高）彻底分离。</p>
     </td>
     <td>
-      <img src="docs/images/card-clients.svg" alt="三端接入与一键安装" width="100%" />
-      <p>Antigravity 侧边栏原生内嵌 MCP App 设置中心，Claude Code / Codex 随时用 <code>npm run ui</code> 打开同一套三语设置页，共享同一份加密配置。</p>
+      <img src="docs/images/card-clients.svg" alt="多端接入与一键安装" width="100%" />
+      <p>在 Antigravity 侧边栏打开设置中心，或运行 <code>npm run ui</code> 在本机浏览器中管理客户端、选择模型和查看任务进度。界面支持简体中文、英语和日语。</p>
     </td>
   </tr>
 </table>
@@ -101,7 +101,7 @@
 
 <h2 id="核心功能">已实现的完整功能</h2>
 
-1. **三端无感自动记忆闭环（无常驻后台进程）**
+1. **多端共享记忆与任务接续（无需常驻后台服务）**
    - `SessionStart`：自动识别当前项目（新项目自动建档），注入近期精简记忆与跨端接力棒。
    - `PreInvocation / UserPromptSubmit`：自动去重并检索本地知识卡与历史精简记忆，无需每次手动提醒。
    - `Stop`：每轮对话结束后自动过滤私钥/Token，提炼目的、结论与涉及文件存入共享 `session-memories.db`。
@@ -167,7 +167,7 @@
 
 ### 方式二：PowerShell 一键安装（Windows，兼容 PowerShell 5.1）
 
-打开 **PowerShell**，直接粘贴运行这一行命令（会自动检查环境、下载编译、建库、接入三端并运行体检）：
+打开 **PowerShell**，直接粘贴运行这一行命令（会自动检查环境、下载编译、建库、配置客户端并运行体检）：
 
 ```powershell
 irm https://raw.githubusercontent.com/liuxiufan1-cell/crossmem/main/install.ps1 | iex
@@ -195,7 +195,7 @@ curl -fsSL https://raw.githubusercontent.com/liuxiufan1-cell/crossmem/main/insta
 ### 常用维护与可视化设置
 
 ```powershell
-# 一键体检：检查 Node 版本、编译产物、索引与三端插件状态
+# 一键体检：检查 Node 版本、编译产物、索引与客户端插件状态
 npm run doctor
 
 # 打开三语可视化设置中心（浏览器通用版；Antigravity 也可直接从侧边栏打开 CrossMem Settings）
@@ -203,7 +203,7 @@ npm run ui
 ```
 
 <details>
-<summary>进阶：如果你想手动配置三端 JSON / TOML（点此展开）</summary>
+<summary>进阶：如果你想手动配置客户端的 JSON / TOML（点此展开）</summary>
 
 1. 复制 [config.example.json](config.example.json) 到 `~/.crossmem/config.json`，将 `vaultDir` 与 `stateDir` 改为本机路径（Windows 在 JSON 里统一用正斜杠 `/`）。
 2. **Antigravity**：在 `~/.gemini/config/plugins/crossmem/` 下放入 `plugin.json`、`mcp_config.json`、`hooks.json` 与 `assets/logo.svg`。
