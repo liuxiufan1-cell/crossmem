@@ -1,25 +1,67 @@
 <div align="center">
-  <img src="assets/logo.svg" width="88" height="88" alt="CrossMem" />
-
-# CrossMem
-
-**AI クライアントを替えても、同じタスクを続けられます。**
-
-  <p>Codex &nbsp; · &nbsp; Claude Code &nbsp; · &nbsp; Antigravity &nbsp; · &nbsp; Hermes</p>
-  <p><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>日本語</b> · <a href="docs/start/README.md">🌐 他の言語</a></p>
-
-  <p><a href="#start"><strong>クイックスタート</strong></a> &nbsp; / &nbsp; <a href="https://github.com/liuxiufan1-cell/crossmem/releases/download/v0.4.0/CrossMem-v0.4.0.zip">ソースを入手</a> &nbsp; / &nbsp; <a href="docs/RELEASE-v0.4.0.md#ja">新機能</a> &nbsp; / &nbsp; <a href="#tools">MCP</a></p>
-
-  <p><a href="https://github.com/liuxiufan1-cell/crossmem/releases/tag/v0.4.0"><code>v0.4.0</code></a> &nbsp; <code>Node.js 24 LTS</code> &nbsp; <code>SQLite FTS5</code> &nbsp; <code>Obsidian</code> &nbsp; <a href="LICENSE"><code>MIT</code></a></p>
+  <img src="assets/logo.svg" width="76" height="76" alt="CrossMem Logo" />
+  <h1>CrossMem</h1>
+  <p><strong>Local-First マルチクライアント共有メモリ＆ナレッジベースプラグイン</strong></p>
+  <p>常駐プロセス不要の自動メモリループ、Obsidian 2 分割管理、SQLite FTS5 + CJK 検索、3 言語ビジュアル設定 UI、任意の Supabase 同期＆クラウド直結アーカイブ</p>
+  <p><a href="https://github.com/liuxiufan1-cell/crossmem/releases/tag/v0.4.0">v0.4.0</a> | MIT License | Antigravity / Claude Code / Codex / Hermes | Node.js 22.16+ (22.x) / 24+ | Windows / macOS / Linux</p>
+  <p><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <strong>日本語</strong> | <a href="docs/start/README.md">他の言語</a></p>
+  <p>
+    <a href="#プレビュー">プレビュー</a> |
+    <a href="#主な機能">主な機能</a> |
+    <a href="#クイック導入">クイック導入</a> |
+    <a href="#ツール一覧">30 種類のツール</a> |
+    <a href="#faq">FAQ</a> |
+    <a href="#セキュリティ">セキュリティ</a>
+  </p>
 </div>
 
-複数の AI クライアントで作業を引き継げます。ノート、タスク、検索索引をローカルに保存し、必要な場合だけクラウド同期やアーカイブを利用できます。
+<p align="center">
+  <img src="docs/images/hero-settings.svg" alt="CrossMem ビジュアル設定センター" width="100%" />
+</p>
 
-| 01 · 進捗を保存 | 02 · 根拠を検索 | 03 · 作業を再開 |
-| :--- | :--- | :--- |
-| プロジェクト、確認済みの結果、次の手順を1枚のカードにまとめます。 | ローカルのノート、過去の版、取り込んだ会話を検索します。 | 最新の版と残りの作業を確認してから再開します。 |
+> Local-First・Python 不要。ノート・全文検索インデックス・要約メモリはすべて自分の PC 内に保存され、**Antigravity**・**Claude Code**・**Codex** を切り替えても文脈が途切れません。
+
+---
+
+<h2 id="プレビュー">UI とアーキテクチャのプレビュー</h2>
+
+<table>
+  <tr>
+    <th width="50%">3 階層プログレッシブストレージ</th>
+    <th width="50%">常駐プロセス不要の 3 クライアント連携</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/images/card-architecture.svg" alt="3 階層ストレージ" width="100%" />
+      <p>ホット層は 100% ローカル（Obsidian + SQLite FTS5）。任意の Supabase ウォーム層は精製カードと統計のみ同期し、コールド層で Google Drive / WebDAV / S3 へ保存できます。</p>
+    </td>
+    <td>
+      <img src="docs/images/card-lifecycle.svg" alt="ライフサイクルループ" width="100%" />
+      <p><code>SessionStart</code>・<code>PreInvocation</code>・<code>Stop</code> フックにより毎ターン自動で機密マスキングと要約を行い、3 端末間で記憶を共有します。</p>
+    </td>
+  </tr>
+  <tr>
+    <th>Obsidian 2 分割 Vault 構成</th>
+    <th>デュアルモード UI ＆ ワンコマンド導入</th>
+  </tr>
+  <tr>
+    <td>
+      <img src="docs/images/card-two-zone.svg" alt="Obsidian 2 分割構成" width="100%" />
+      <p><code>00_AI知識ベース/</code>（折りたたんで AI に任せる領域）と <code>01_マイスペース/</code>（人間が読む要約と手書きメモ）を明確に分離します。</p>
+    </td>
+    <td>
+      <img src="docs/images/card-clients.svg" alt="クライアント連携と簡単導入" width="100%" />
+      <p>Antigravity ではサイドバーに MCP App として埋め込み表示、Claude Code / Codex では <code>npm run ui</code> で同一の 3 言語設定画面をブラウザ起動できます。</p>
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary>v0.4.0 の設定画面を見る（サンプルデータ）</summary>
 
 <p align="center"><img src="docs/images/overview-ja.png" width="100%" alt="サンプルデータの概要画面" /></p>
+
+</details>
 
 <details>
 <summary>🌐 各言語のクイックスタート</summary>
@@ -34,42 +76,38 @@
 
 </details>
 
-<a id="start"></a>
-## クイックスタート
+---
 
-展開したソースまたは Git の作業ディレクトリで次のコマンドを実行します。Node.js は 22.16 以降の 22.x または 24 以上が必要です。24 LTS を推奨します。Git での導入・更新には Git が必要です。初回ガイドで保管庫を確認し、必要に応じてモデルを選び、クライアントを接続してください。
+<h2 id="主な機能">実装済み機能</h2>
 
-リポジトリをクローンします。ZIP を展開済みの場合は、そのフォルダーで3行目から実行してください。
+1. **常駐プロセス不要の 3 クライアント自動メモリループ**
+   - `SessionStart`：プロジェクトを自動識別（新規は自動プロフィール作成）し、直近の要約メモリと引き継ぎを注入。
+   - `PreInvocation / UserPromptSubmit`：重複除外した上でローカルカードと要約履歴を検索し、背景情報を自動注入。
+   - `Stop`：秘密鍵・トークンをマスキングした上で「目的・結論・変更ファイル」を `session-memories.db` に保存。
+2. **Obsidian 2 分割管理と編集前自動バックアップ**
+   - `verified &gt; handbook &gt; unverified` の信頼度順ランキングと `archived` 隔離に対応。`write_note` 実行前に自動でスナップショットを保存します。
+3. **3 言語ビジュアル設定センター（`中文` / `EN` / `日本語`）**
+   - Antigravity の公式 MCP App（`ui://crossmem/settings.html`）または `npm run ui`（`127.0.0.1` + CSRF 保護）から利用可能。未保存設定のリアルタイム接続テストと暗号化トークン保存に対応。
+4. **ChatGPT エクスポート ZIP 検索＆クラウドドライブ直結**
+   - ChatGPT 公式エクスポート `.zip` を軽量なテキスト Q&amp;A（`conv-turns.jsonl.gz`）に圧縮してオフライン検索でき、Google Drive API v3 / WebDAV / S3 / R2 へも直接アーカイブできます。
+5. **タスクカードと版管理**
+   - 7日間更新のないタスクは休止、完了から3日後にアーカイブされます。履歴は残ります。成果ノートの保存に失敗した場合は再試行できます。履歴で復元できるのは保存済みの内容に限ります。
+   - 作業の途中や完了時に、未確認の Markdown ノートを作成できます。内容を確認してから活用してください。
+6. **多言語検索と根拠の確認**
+   - 再開前にプロジェクト、版、残りの作業を確認します。候補が複数ある場合は、別の語句で検索して過去の記録を照合できます。
+7. **概要とプロジェクト履歴**
+   - 初回ガイドで設定し、履歴から各段階の成果ノートを開けます。
+   - 各タスクを1回ずつ再開した場合の保存済み履歴と最新要約の差を推定します。追加のツール呼び出し、推論、回答は含みません。
 
-```sh
-git clone --depth 1 https://github.com/liuxiufan1-cell/crossmem.git
-cd crossmem
-npm ci
-npm run build
-npm run setup -- --clients codex
-npm run doctor
-npm run ui
-```
-
-**クライアントの選択**
-
-例では Codex のみを選択します。`claude`、`antigravity`、`hermes` またはカンマ区切りの一覧も指定できます。クライアントを再起動し、プラグインとフックを確認します。Claude デスクトップではチャットのローカル MCP 接続と Code タブの権限を個別に確認してください。Hermes はモデルの接続設定が必要です。
-
-**設定画面を開く** · `npm run ui` &nbsp; · &nbsp; 設定画面の言語 · English / 简体中文 / 日本語
-
-## 引き継ぎを試す
+### 引き継ぎを試す
 
 > **A**  ·  デスクトップのレイアウトを確認しました。結果を保存して、次はモバイルのナビゲーションを確認します。
 
-> **B**  ·  タスク #42 を再開して。どの画面を確認済みで、何が残っていますか？
+> **B**  ·  タスク `#42` を再開して。どの画面を確認済みで、何が残っていますか？
 
-設定画面に表示された実際のタスク番号で #42 を置き換えてください。
+設定画面に表示された実際のタスク番号で `#42` を置き換えてください。
 
-7日間更新のないタスクは休止、完了から3日後にアーカイブされます。履歴は残ります。成果ノートの保存に失敗した場合は再試行できます。履歴で復元できるのは保存済みの内容に限ります。
-
-**成果を保存**  ·  作業の途中や完了時に、未確認の Markdown ノートを作成できます。内容を確認してから活用してください。
-
-## ローカルモデル
+### ローカルモデル
 
 ワンクリック導入は Windows x64 の CPU 環境で利用できます。npm と curl.exe が必要です。専用 GPU は不要です。macOS と Linux は基本検索を利用できます。下表は初回の推奨値で、ノートと索引は別途容量が必要です。モデルは必要に応じて ModelScope から取得し、SHA-256 を照合します。実行環境は共通です。
 
@@ -81,26 +119,108 @@ npm run ui
 
 E5 Small と E5 Large も選択できます。ダウンロードできない場合は進捗と原因を確認してから再試行してください。
 
-> 各タスクを1回ずつ再開した場合の保存済み履歴と最新要約の差を推定します。追加のツール呼び出し、推論、回答は含みません。
+---
 
-## 更新
+<a id="start"></a>
+
+<h2 id="クイック導入">動作要件とインストール方法</h2>
+
+### 動作要件（前提条件）
+
+| 項目 | 要件 | 補足 |
+| --- | --- | --- |
+| **ランタイム（必須）** | **Node.js `22.16+ (22.x) / 24+`** | 組み込み `node:sqlite` を使用。`node -v` で確認し、不足時は [nodejs.org](https://nodejs.org/) から LTS を導入 |
+| **Git（必須）** | **Git** | `git --version` で確認。未導入時は [git-scm.com](https://git-scm.com/) から導入 |
+| **AI クライアント（1 つ以上）** | **Antigravity / Claude Code / Codex / Hermes** | AI クライアント側で動作します（Obsidian プラグインは不要） |
+| **追加コストなし** | Python / Docker / 有料 API キー不要 | 常駐プロセスゼロ・ローカル完結。Obsidian・Supabase・クラウドドライブは任意 |
+
+---
+
+### 方法 1：AI Agent による自動インストール（推奨・コマンド不要）
+
+以下のメッセージを **Antigravity**・**Claude Code**・**Codex** にそのまま送信するだけで、環境確認からビルド・接続設定まで自動完了します：
+
+> https://github.com/liuxiufan1-cell/crossmem/blob/main/docs/INSTALL_AGENT.md の手順に従って CrossMem をこの PC にインストール・設定してください（Obsidian Vault パスは `<任意またはデフォルト>`、対象クライアントは `Antigravity / Claude Code / Codex`）。
+
+---
+
+### 方法 2：PowerShell ワンクリック導入（Windows・PowerShell 5.1 対応）
+
+**PowerShell** を開いて以下を実行します：
+
+```powershell
+irm https://raw.githubusercontent.com/liuxiufan1-cell/crossmem/main/install.ps1 | iex
+```
+
+<details>
+<summary>PowerShell ステップ別コマンド（&amp;&amp; 不使用） / macOS・Linux 版</summary>
+
+**Windows PowerShell（ステップ別）：**
+```powershell
+git clone --depth 1 https://github.com/liuxiufan1-cell/crossmem.git "$HOME\.crossmem\app"
+cd "$HOME\.crossmem\app"
+npm install
+npm run build
+node dist/src/cli/setup.js --vault "$HOME\.crossmem\vault" --clients antigravity,claude,codex
+```
+
+**macOS / Linux：**
+```bash
+curl -fsSL https://raw.githubusercontent.com/liuxiufan1-cell/crossmem/main/install.sh | bash
+```
+
+</details>
+
+### 診断＆ビジュアル設定センター
+
+```powershell
+# 環境・インデックス・3 クライアント接続の一括診断
+npm run doctor
+
+# 3 言語対応のビジュアル設定センターを開く（Antigravity ではサイドバーの CrossMem Settings からも起動可）
+npm run ui
+```
+
+<details>
+<summary>上級者向け：手動で JSON / TOML を設定する（クリックして展開）</summary>
+
+1. [config.example.json](config.example.json) を `~/.crossmem/config.json` にコピーし、`vaultDir` / `stateDir` を変更します（Windows パスは `/` 区切り）。
+2. **Antigravity**：`~/.gemini/config/plugins/crossmem/` に `plugin.json`・`mcp_config.json`・`hooks.json`・`assets/logo.svg` を配置します。
+3. **Claude Code**：[plugin/.mcp.example.json](plugin/.mcp.example.json) → `plugin/.mcp.json`、[plugin/hooks/hooks.example.json](plugin/hooks/hooks.example.json) → `plugin/hooks/hooks.json` を作成し、`~/.claude/settings.json` に登録します。
+4. **Codex**：[plugin/.codex-plugin/mcp.example.json](plugin/.codex-plugin/mcp.example.json) → `plugin/.codex-plugin/mcp.json`、[plugin/hooks/codex-hooks.example.json](plugin/hooks/codex-hooks.example.json) → `plugin/hooks/codex-hooks.json` を作成し、`~/.codex/config.toml` に追記します。
+
+</details>
+
+### ソースのダウンロードとクライアントの選択
+
+[ソースを入手](https://github.com/liuxiufan1-cell/crossmem/releases/download/v0.4.0/CrossMem-v0.4.0.zip) · [新機能](docs/RELEASE-v0.4.0.md#ja)
+
+ZIP を展開し、ソースのフォルダーで次のコマンドを実行してください。
+
+```sh
+npm ci
+npm run build
+npm run setup -- --clients codex
+npm run doctor
+npm run ui
+```
+
+例では Codex のみを選択します。`claude`、`antigravity`、`hermes` またはカンマ区切りの一覧も指定できます。クライアントを再起動し、プラグインとフックを確認します。Claude デスクトップではチャットのローカル MCP 接続と Code タブの権限を個別に確認してください。Hermes はモデルの接続設定が必要です。
+
+### 更新
 
 更新前に状態ディレクトリ、ノート、未コミットの変更をバックアップしてください。Git 版は `npm run update` で更新できます。ZIP 版は新しい場所に展開し、以前の `--vault` と `--state` を指定します。
 
 [INSTALL_AGENT.md](docs/INSTALL_AGENT.md) · [install.ps1](install.ps1) · [install.sh](install.sh) · [config.example.json](config.example.json)
 
-<a id="tools"></a>
-## MCP ツール一覧
+---
 
-<details>
-<summary>MCP ツール一覧 · v0.4.0</summary>
+<a id="tools"></a>
+
+<h2 id="ツール一覧">30 種類の MCP ツール一覧</h2>
 
 | 分類 | ツール名 | 役割 |
 | --- | --- | --- |
-| タスクと検索 | `task_list` / `task_resume` / `task_history` | 一覧表示、再開対象の検索、履歴の分割読み出し |
-| タスクと検索 | `task_progress` | 進捗の記録。残りの作業が空なら完了 |
-| タスクと検索 | `recover_context` / `read_history_turn` | 追加検索と過去の会話の部分読み出し |
-| タスクと検索 | `search_legacy_history` / `check_update` | 移行済み履歴の検索と更新確認 |
 | **検索・履歴** | `search_knowledge` | ローカル FTS5 検索（同義語・信頼度順、任意で Supabase 連携） |
 | **検索・履歴** | `search_history` | 圧縮済み ChatGPT 会話履歴スナップショットのオフライン検索 |
 | **ノート管理** | `list_notes` | Vault 内のノートパス一覧を取得 |
@@ -109,10 +229,15 @@ E5 Small と E5 Large も選択できます。ダウンロードできない場�
 | **ノート管理** | `verify_note` | `unverified` カードを `verified` に昇格 |
 | **ノート管理** | `ingest_note` | 会話から抽出した知識をカテゴリ別に保存 |
 | **復習支援** | `generate_review_quiz` | 学習分野のバランスを取りながら復習クイズを生成 |
-| **共有メモリ** | `search_memories` | プロジェクトやキーワードで 3 端末共有の要約メモリを検索 |
-| **共有メモリ** | `save_memory` | 3 端末で共有するプロジェクト要約メモリを手動保存 |
+| **共有メモリ** | `search_memories` | プロジェクトやキーワードで 複数のクライアント共有の要約メモリを検索 |
+| **共有メモリ** | `save_memory` | 複数のクライアントで共有するプロジェクト要約メモリを手動保存 |
 | **引き継ぎ** | `handoff_save` | 現在のプロジェクトの引き継ぎメモを保存 |
 | **引き継ぎ** | `handoff_load` | 現在のプロジェクトの最新引き継ぎメモを読み込み |
+| **タスクと検索** | `task_list` / `task_resume` / `task_history` | 一覧表示、再開対象の検索、履歴の分割読み出し |
+| **タスクと検索** | `task_progress` | 進捗の記録。残りの作業が空なら完了 |
+| **タスクと検索** | `recover_context` / `read_history_turn` | 追加検索と過去の会話の部分読み出し |
+| **タスクと検索** | `search_legacy_history` / `check_update` | 移行済み履歴の検索と更新確認 |
+| **アプリ専用** | `crossmem_ui_action` | 埋め込み設定画面からの操作 |
 | **保守・取込** | `rebuild_index` | ノートと履歴スナップショットからローカル FTS5 を再構築 |
 | **保守・取込** | `import_snapshot` | ChatGPT エクスポート `.zip` を軽量スナップショットへ統合 |
 | **クラウド同期** | `cloud_sync_note` | 単一ノートをオンデマンドで Supabase へ同期 |
@@ -122,11 +247,25 @@ E5 Small と E5 Large も選択できます。ダウンロードできない場�
 | **アーカイブ** | `archive_download` | アーカイブ済みファイルを名前またはチェックサムで取得 |
 | **UI・状態** | `open_crossmem_settings` / `system_status` | 設定画面を開く / ローカル・アーカイブ・クラウド状態の一括確認 |
 
-</details>
+---
 
-`npm run doctor` で設定を確認できます。モデルがなくてもキーワードで検索できます。同名のタスクは番号を照合してください。
+<h2 id="faq">よくあるエラーと対処法（FAQ）</h2>
+
+| エラー内容 | 原因 | 対処法 |
+| --- | --- | --- |
+| タスクが要確認と表示される | 類似のプロジェクトや複数の版が一致 | 作業内容と履歴を照合し、設定画面の番号を指定して再開 |
+| `Cannot find module '.../dist/src/mcp/server.js'` | ビルド忘れ、またはパス間違い | `crossmem` フォルダで `npm run build` を実行 |
+| `Cannot find module 'node:sqlite'` | Node.js のバージョンが非対応 | 22.16 以降の 22.x または 24 以上に更新し、クライアントを再起動 |
+| 起動時の JSON SyntaxError | Windows パスに `\` を使用 | JSON 内の `\` をすべて `/` に置換 |
+| GUI で `node` が見つからない | GUI アプリの PATH に Node がない | `C:/Program Files/nodejs/node.exe` など絶対パスを指定 |
+
+---
+
+<h2 id="セキュリティ">セキュリティ・開発・ライセンス</h2>
 
 プロンプトやタスクに認証情報を含めないでください。自動マスキングには限界があります。バックアップとモデルのキャッシュはリポジトリの外に保管します。
 
-
-[Changelog](CHANGELOG.md) · [MIT](LICENSE) · [Issues](https://github.com/liuxiufan1-cell/crossmem/issues)
+- **認証情報の分離**：`SecretStore`（Windows DPAPI / 環境変数）でローカル暗号化し、UI 専用ツールは `visibility: ['app']` で AI モデルから隔離。
+- **自動マスキング**：`Stop` フックおよび引き継ぎ保存時に秘密鍵やトークンを自動除去。
+- **開発コマンド**：`npm install && npm run typecheck && npm run build && npm test`
+- **ライセンス**：[MIT](LICENSE) · 変更履歴は [CHANGELOG.md](CHANGELOG.md) をご覧ください。
