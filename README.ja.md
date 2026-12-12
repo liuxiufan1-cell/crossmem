@@ -3,8 +3,16 @@
   <h1>CrossMem</h1>
   <p><strong>Local-First マルチクライアント共有メモリ＆ナレッジベースプラグイン</strong></p>
   <p>常駐プロセス不要の自動メモリループ、Obsidian 2 分割管理、SQLite FTS5 + CJK 検索、3 言語ビジュアル設定 UI、任意の Supabase 同期＆クラウド直結アーカイブ</p>
-  <p><a href="https://github.com/liuxiufan1-cell/crossmem/releases/tag/v0.4.0">v0.4.0</a> | MIT License | Antigravity / Claude Code / Codex / Hermes | Node.js 22.16+ (22.x) / 24+ | Windows / macOS / Linux</p>
-  <p><a href="README.md">English</a> | <a href="README.zh-CN.md">简体中文</a> | <strong>日本語</strong> | <a href="docs/start/README.md">他の言語</a></p>
+  <p>Antigravity · Claude Code · Codex · Hermes</p>
+  <p>
+    <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
+    <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.0/tests"><img src="https://img.shields.io/badge/Tests-91_passed-4c1" alt="v0.4.0 · 91 tests passed locally" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16a34a" alt="License MIT" /></a>
+    <a href="#tools"><img src="https://img.shields.io/badge/MCP-30_tools-172033" alt="MCP · 30 tools" /></a>
+    <a href="#start"><img src="https://img.shields.io/badge/Node.js-22.16%2B_(22.x)_%7C_24%2B-348e3a" alt="Node.js 22.16+ (22.x) or 24+" /></a>
+    <a href="#start"><img src="https://img.shields.io/badge/Platform-Windows_%7C_macOS_%7C_Linux-475569" alt="Windows, macOS, Linux" /></a>
+  </p>
+  <p><a href="README.zh-CN.md">简体中文</a> | <a href="docs/start/zh-TW.md">繁體中文</a> | <a href="README.md">English</a> | <a href="docs/start/fr.md">Français</a> | <strong>日本語</strong> | <a href="docs/start/ko.md">한국어</a> | <a href="docs/start/de.md">Deutsch</a> | <a href="docs/start/es.md">Español</a> | <a href="docs/start/ru.md">Русский</a> | <a href="docs/start/vi.md">Tiếng&nbsp;Việt</a> | <a href="docs/start/pt-BR.md">Português&nbsp;(BR)</a> | <a href="docs/start/tr.md">Türkçe</a> | <a href="docs/start/th.md">ไทย</a> | <a href="docs/start/README.md">他の言語</a></p>
   <p>
     <a href="#プレビュー">プレビュー</a> |
     <a href="#主な機能">主な機能</a> |
