@@ -5,25 +5,25 @@
   <p>さまざまな AI がひとつの頭脳を共有し、会話を重ねるたびに知識が蓄積されます。</p>
   <p>会話の自動記録とタスクの引き継ぎ · 知識の抽出と保管 · 多言語ローカル検索 · コンテキストとトークン使用量の最適化 · Obsidian 連携 · 管理ダッシュボード · 任意のクラウド同期</p>
   <p>
-    <a href="#start"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
-    <a href="#start"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
-    <a href="#start"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
-    <a href="#start"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
+    <a href="docs/guides/ja/antigravity.md"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
+    <a href="docs/guides/ja/claude.md"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
+    <a href="docs/guides/ja/codex.md"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
+    <a href="docs/guides/ja/mcp.md"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
   </p>
   <p>
     <strong>ローカル検索モデル</strong>&nbsp;
-    <a href="#retrieval-models"><img alt="軽量 MiniLM" src="https://img.shields.io/badge/%E8%BB%BD%E9%87%8F-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
-    <a href="#retrieval-models"><img alt="バランス E5 Base" src="https://img.shields.io/badge/%E3%83%90%E3%83%A9%E3%83%B3%E3%82%B9-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
-    <a href="#retrieval-models"><img alt="高性能 BGE-M3" src="https://img.shields.io/badge/%E9%AB%98%E6%80%A7%E8%83%BD-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/ja/minilm.md"><img alt="軽量 MiniLM" src="https://img.shields.io/badge/%E8%BB%BD%E9%87%8F-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/ja/e5-base.md"><img alt="バランス E5 Base" src="https://img.shields.io/badge/%E3%83%90%E3%83%A9%E3%83%B3%E3%82%B9-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/ja/bge-m3.md"><img alt="高性能 BGE-M3" src="https://img.shields.io/badge/%E9%AB%98%E6%80%A7%E8%83%BD-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
   </p>
   <p>
     <strong>任意の外部連携</strong>&nbsp;
-    <a href="#主な機能"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
-    <a href="#tools"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
-    <a href="#主な機能"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
-    <a href="#主な機能"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
-    <a href="#主な機能"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
-    <a href="#主な機能"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
+    <a href="docs/guides/ja/obsidian.md"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
+    <a href="docs/guides/ja/supabase.md"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
+    <a href="docs/guides/ja/google-drive.md"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
+    <a href="docs/guides/ja/webdav.md"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
+    <a href="docs/guides/ja/s3.md"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
+    <a href="docs/guides/ja/r2.md"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
   </p>
   <p><em>AI を替えても、記憶はそのまま。</em></p>
   <p>
@@ -44,6 +44,29 @@
     <a href="#セキュリティ">セキュリティ</a>
   </p>
 </div>
+
+<details>
+<summary><strong>設定ガイドと公式情報</strong></summary>
+
+初めての方は、まずクライアントを 1 つ接続し、読み取り専用の検索を試してください。モデル、Obsidian、クラウドは後から設定できます。
+
+| 種類 | CrossMem · 設定ガイド | 外部リンク |
+| --- | --- | --- |
+| AI クライアント | [Antigravity](docs/guides/ja/antigravity.md) | [公式ドキュメント](https://antigravity.google/docs/mcp) · [ダウンロード](https://antigravity.google/download) |
+| AI クライアント | [Claude Code](docs/guides/ja/claude.md) | [公式ドキュメント](https://code.claude.com/docs/en/desktop) · [ダウンロード](https://claude.com/download) · [MCP](https://code.claude.com/docs/en/mcp) |
+| AI クライアント | [Codex](docs/guides/ja/codex.md) | [公式ドキュメント](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/) |
+| AI クライアント | [MCP-Compatible Agents · Hermes Agent](docs/guides/ja/mcp.md) | [公式ドキュメント](https://modelcontextprotocol.io/docs/learn/architecture) · [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports) · [Hermes Agent](https://hermesagent.com/docs/user-guide/features/mcp) |
+| ローカル検索モデル | [MiniLM](docs/guides/ja/minilm.md) | [ModelScope](https://modelscope.cn/models/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [Hugging Face](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [原モデル](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |
+| ローカル検索モデル | [E5 Base](docs/guides/ja/e5-base.md) | [ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [原モデル](https://huggingface.co/intfloat/multilingual-e5-base) |
+| ローカル検索モデル | [BGE-M3](docs/guides/ja/bge-m3.md) | [ModelScope](https://modelscope.cn/models/Xenova/bge-m3) · [Hugging Face](https://huggingface.co/Xenova/bge-m3) · [原モデル](https://huggingface.co/BAAI/bge-m3) |
+| 外部連携（任意） | [Obsidian](docs/guides/ja/obsidian.md) | [公式ドキュメント](https://help.obsidian.md/vault) · [ダウンロード](https://obsidian.md/download) |
+| 外部連携（任意） | [Supabase](docs/guides/ja/supabase.md) | [公式ドキュメント](https://supabase.com/docs/guides/database/overview) · [管理画面](https://supabase.com/dashboard) · [技術資料](https://supabase.com/docs/guides/database/functions) |
+| 外部連携（任意） | [Google Drive](docs/guides/ja/google-drive.md) | [公式ドキュメント](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [管理画面](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) |
+| 外部連携（任意） | [WebDAV](docs/guides/ja/webdav.md) | [RFC 4918](https://www.rfc-editor.org/rfc/rfc4918) |
+| 外部連携（任意） | [S3](docs/guides/ja/s3.md) | [公式ドキュメント](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) · [管理画面](https://console.aws.amazon.com/s3/) · [技術資料](https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html) |
+| 外部連携（任意） | [Cloudflare R2](docs/guides/ja/r2.md) | [公式ドキュメント](https://developers.cloudflare.com/r2/get-started/s3/) · [管理画面](https://dash.cloudflare.com/) · [技術資料](https://developers.cloudflare.com/r2/api/s3/api/) |
+
+</details>
 
 <p align="center">
   <picture>

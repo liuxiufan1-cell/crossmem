@@ -5,25 +5,25 @@
   <p>Give your AI assistants a shared brain so every conversation builds on the last.</p>
   <p>Automatic memory and task handoffs · Knowledge extraction and archiving · Multilingual local search · Context and token optimization · Obsidian integration · Visual dashboard · Optional cloud sync</p>
   <p>
-    <a href="#start"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
-    <a href="#start"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
-    <a href="#start"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
-    <a href="#start"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
+    <a href="docs/guides/en/antigravity.md"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
+    <a href="docs/guides/en/claude.md"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
+    <a href="docs/guides/en/codex.md"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
+    <a href="docs/guides/en/mcp.md"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
   </p>
   <p>
     <strong>Local retrieval models</strong>&nbsp;
-    <a href="#retrieval-models"><img alt="Lightweight MiniLM" src="https://img.shields.io/badge/Lightweight-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
-    <a href="#retrieval-models"><img alt="Balanced E5 Base" src="https://img.shields.io/badge/Balanced-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
-    <a href="#retrieval-models"><img alt="High performance BGE-M3" src="https://img.shields.io/badge/High_performance-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/en/minilm.md"><img alt="Lightweight MiniLM" src="https://img.shields.io/badge/Lightweight-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/en/e5-base.md"><img alt="Balanced E5 Base" src="https://img.shields.io/badge/Balanced-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/en/bge-m3.md"><img alt="High performance BGE-M3" src="https://img.shields.io/badge/High_performance-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
   </p>
   <p>
     <strong>Optional integrations</strong>&nbsp;
-    <a href="#features"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
-    <a href="#tools"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
-    <a href="#features"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
-    <a href="#features"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
-    <a href="#features"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
-    <a href="#features"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
+    <a href="docs/guides/en/obsidian.md"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
+    <a href="docs/guides/en/supabase.md"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
+    <a href="docs/guides/en/google-drive.md"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
+    <a href="docs/guides/en/webdav.md"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
+    <a href="docs/guides/en/s3.md"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
+    <a href="docs/guides/en/r2.md"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
   </p>
   <p><em>Switch AI assistants. Keep your memory.</em></p>
   <p>
@@ -44,6 +44,29 @@
     <a href="#security">Security</a>
   </p>
 </div>
+
+<details>
+<summary><strong>Setup guides and official resources</strong></summary>
+
+New here? Connect one client and try a read-only query. Models, Obsidian and cloud services can wait.
+
+| Category | CrossMem · Setup guide | External resources |
+| --- | --- | --- |
+| AI clients | [Antigravity](docs/guides/en/antigravity.md) | [Documentation](https://antigravity.google/docs/mcp) · [Download](https://antigravity.google/download) |
+| AI clients | [Claude Code](docs/guides/en/claude.md) | [Documentation](https://code.claude.com/docs/en/desktop) · [Download](https://claude.com/download) · [MCP](https://code.claude.com/docs/en/mcp) |
+| AI clients | [Codex](docs/guides/en/codex.md) | [Documentation](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/) |
+| AI clients | [MCP-Compatible Agents · Hermes Agent](docs/guides/en/mcp.md) | [Documentation](https://modelcontextprotocol.io/docs/learn/architecture) · [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports) · [Hermes Agent](https://hermesagent.com/docs/user-guide/features/mcp) |
+| Local retrieval models | [MiniLM](docs/guides/en/minilm.md) | [ModelScope](https://modelscope.cn/models/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [Hugging Face](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [Model card](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |
+| Local retrieval models | [E5 Base](docs/guides/en/e5-base.md) | [ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [Model card](https://huggingface.co/intfloat/multilingual-e5-base) |
+| Local retrieval models | [BGE-M3](docs/guides/en/bge-m3.md) | [ModelScope](https://modelscope.cn/models/Xenova/bge-m3) · [Hugging Face](https://huggingface.co/Xenova/bge-m3) · [Model card](https://huggingface.co/BAAI/bge-m3) |
+| Optional integrations | [Obsidian](docs/guides/en/obsidian.md) | [Documentation](https://help.obsidian.md/vault) · [Download](https://obsidian.md/download) |
+| Optional integrations | [Supabase](docs/guides/en/supabase.md) | [Documentation](https://supabase.com/docs/guides/database/overview) · [Console](https://supabase.com/dashboard) · [Reference](https://supabase.com/docs/guides/database/functions) |
+| Optional integrations | [Google Drive](docs/guides/en/google-drive.md) | [Documentation](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [Console](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) |
+| Optional integrations | [WebDAV](docs/guides/en/webdav.md) | [RFC 4918](https://www.rfc-editor.org/rfc/rfc4918) |
+| Optional integrations | [S3](docs/guides/en/s3.md) | [Documentation](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) · [Console](https://console.aws.amazon.com/s3/) · [Reference](https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html) |
+| Optional integrations | [Cloudflare R2](docs/guides/en/r2.md) | [Documentation](https://developers.cloudflare.com/r2/get-started/s3/) · [Console](https://dash.cloudflare.com/) · [Reference](https://developers.cloudflare.com/r2/api/s3/api/) |
+
+</details>
 
 <p align="center">
   <picture>

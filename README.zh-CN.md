@@ -5,25 +5,25 @@
   <p>让不同的 AI 共享同一个大脑，让每一次对话都能积累价值。</p>
   <p>自动记忆与任务接续 · 知识提炼与归档 · 多语言本地检索 · 智能上下文与 Token 优化 · Obsidian 集成 · 可视化管理 · 可选云同步</p>
   <p>
-    <a href="#start"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
-    <a href="#start"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
-    <a href="#start"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
-    <a href="#start"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
+    <a href="docs/guides/zh/antigravity.md"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
+    <a href="docs/guides/zh/claude.md"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
+    <a href="docs/guides/zh/codex.md"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
+    <a href="docs/guides/zh/mcp.md"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
   </p>
   <p>
     <strong>本地检索模型</strong>&nbsp;
-    <a href="#retrieval-models"><img alt="轻量 MiniLM" src="https://img.shields.io/badge/%E8%BD%BB%E9%87%8F-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
-    <a href="#retrieval-models"><img alt="均衡 E5 Base" src="https://img.shields.io/badge/%E5%9D%87%E8%A1%A1-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
-    <a href="#retrieval-models"><img alt="高性能 BGE-M3" src="https://img.shields.io/badge/%E9%AB%98%E6%80%A7%E8%83%BD-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/zh/minilm.md"><img alt="轻量 MiniLM" src="https://img.shields.io/badge/%E8%BD%BB%E9%87%8F-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/zh/e5-base.md"><img alt="均衡 E5 Base" src="https://img.shields.io/badge/%E5%9D%87%E8%A1%A1-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="docs/guides/zh/bge-m3.md"><img alt="高性能 BGE-M3" src="https://img.shields.io/badge/%E9%AB%98%E6%80%A7%E8%83%BD-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
   </p>
   <p>
     <strong>可选集成</strong>&nbsp;
-    <a href="#核心功能"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
-    <a href="#tools"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
-    <a href="#核心功能"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
-    <a href="#核心功能"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
-    <a href="#核心功能"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
-    <a href="#核心功能"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
+    <a href="docs/guides/zh/obsidian.md"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
+    <a href="docs/guides/zh/supabase.md"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
+    <a href="docs/guides/zh/google-drive.md"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
+    <a href="docs/guides/zh/webdav.md"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
+    <a href="docs/guides/zh/s3.md"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
+    <a href="docs/guides/zh/r2.md"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
   </p>
   <p><em>AI 可以更换，记忆无需重来。</em></p>
   <p>
@@ -44,6 +44,29 @@
     <a href="#安全与协议">安全与协议</a>
   </p>
 </div>
+
+<details>
+<summary><strong>配置教程与官方资源</strong></summary>
+
+第一次使用？先接入一个客户端，用一次只读查询验证。模型、Obsidian 和云服务都可以稍后再配。
+
+| 类别 | CrossMem · 配置教程 | 外部资源 |
+| --- | --- | --- |
+| AI 客户端 | [Antigravity](docs/guides/zh/antigravity.md) | [官方文档](https://antigravity.google/docs/mcp) · [下载](https://antigravity.google/download) |
+| AI 客户端 | [Claude Code](docs/guides/zh/claude.md) | [官方文档](https://code.claude.com/docs/en/desktop) · [下载](https://claude.com/download) · [MCP](https://code.claude.com/docs/en/mcp) |
+| AI 客户端 | [Codex](docs/guides/zh/codex.md) | [官方文档](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/) |
+| AI 客户端 | [MCP-Compatible Agents · Hermes Agent](docs/guides/zh/mcp.md) | [官方文档](https://modelcontextprotocol.io/docs/learn/architecture) · [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports) · [Hermes Agent](https://hermesagent.com/docs/user-guide/features/mcp) |
+| 本地检索模型 | [MiniLM](docs/guides/zh/minilm.md) | [ModelScope](https://modelscope.cn/models/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [Hugging Face](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [原始模型](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) |
+| 本地检索模型 | [E5 Base](docs/guides/zh/e5-base.md) | [ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [原始模型](https://huggingface.co/intfloat/multilingual-e5-base) |
+| 本地检索模型 | [BGE-M3](docs/guides/zh/bge-m3.md) | [ModelScope](https://modelscope.cn/models/Xenova/bge-m3) · [Hugging Face](https://huggingface.co/Xenova/bge-m3) · [原始模型](https://huggingface.co/BAAI/bge-m3) |
+| 可选集成 | [Obsidian](docs/guides/zh/obsidian.md) | [官方文档](https://help.obsidian.md/vault) · [下载](https://obsidian.md/download) |
+| 可选集成 | [Supabase](docs/guides/zh/supabase.md) | [官方文档](https://supabase.com/docs/guides/database/overview) · [控制台](https://supabase.com/dashboard) · [技术参考](https://supabase.com/docs/guides/database/functions) |
+| 可选集成 | [Google Drive](docs/guides/zh/google-drive.md) | [官方文档](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [控制台](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) |
+| 可选集成 | [WebDAV](docs/guides/zh/webdav.md) | [RFC 4918](https://www.rfc-editor.org/rfc/rfc4918) |
+| 可选集成 | [S3](docs/guides/zh/s3.md) | [官方文档](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) · [控制台](https://console.aws.amazon.com/s3/) · [技术参考](https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html) |
+| 可选集成 | [Cloudflare R2](docs/guides/zh/r2.md) | [官方文档](https://developers.cloudflare.com/r2/get-started/s3/) · [控制台](https://dash.cloudflare.com/) · [技术参考](https://developers.cloudflare.com/r2/api/s3/api/) |
+
+</details>
 
 <p align="center">
   <picture>
