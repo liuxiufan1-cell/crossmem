@@ -4,7 +4,27 @@
   <p><strong>本地优先的跨 AI 共享记忆与个人知识库系统</strong></p>
   <p>让不同的 AI 共享同一个大脑，让每一次对话都能积累价值。</p>
   <p>自动记忆与任务接续 · 知识提炼与归档 · 多语言本地检索 · 智能上下文与 Token 优化 · Obsidian 集成 · 可视化管理 · 可选云同步</p>
-  <p><strong>Antigravity · Claude Code · Codex · MCP-Compatible Agents</strong></p>
+  <p>
+    <a href="#start"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
+    <a href="#start"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
+    <a href="#start"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
+    <a href="#start"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
+  </p>
+  <p>
+    <strong>本地检索模型</strong>&nbsp;
+    <a href="#retrieval-models"><img alt="轻量 MiniLM" src="https://img.shields.io/badge/%E8%BD%BB%E9%87%8F-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="#retrieval-models"><img alt="均衡 E5 Base" src="https://img.shields.io/badge/%E5%9D%87%E8%A1%A1-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="#retrieval-models"><img alt="高性能 BGE-M3" src="https://img.shields.io/badge/%E9%AB%98%E6%80%A7%E8%83%BD-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
+  </p>
+  <p>
+    <strong>可选集成</strong>&nbsp;
+    <a href="#核心功能"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
+    <a href="#tools"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
+    <a href="#核心功能"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
+    <a href="#核心功能"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
+    <a href="#核心功能"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
+    <a href="#核心功能"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
+  </p>
   <p><em>AI 可以更换，记忆无需重来。</em></p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
@@ -129,6 +149,8 @@
 > **B**  ·  继续任务 `#42`。上次检查了哪个布局，还有什么没做？
 
 把 `#42` 换成设置中心显示的实际任务编号。
+
+<a id="retrieval-models"></a>
 
 ### 本地模型
 

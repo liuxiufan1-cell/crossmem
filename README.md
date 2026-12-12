@@ -4,7 +4,27 @@
   <p><strong>Local-first shared memory and a personal knowledge base for AI assistants</strong></p>
   <p>Give your AI assistants a shared brain so every conversation builds on the last.</p>
   <p>Automatic memory and task handoffs · Knowledge extraction and archiving · Multilingual local search · Context and token optimization · Obsidian integration · Visual dashboard · Optional cloud sync</p>
-  <p><strong>Antigravity · Claude Code · Codex · MCP-Compatible Agents</strong></p>
+  <p>
+    <a href="#start"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
+    <a href="#start"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
+    <a href="#start"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
+    <a href="#start"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
+  </p>
+  <p>
+    <strong>Local retrieval models</strong>&nbsp;
+    <a href="#retrieval-models"><img alt="Lightweight MiniLM" src="https://img.shields.io/badge/Lightweight-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="#retrieval-models"><img alt="Balanced E5 Base" src="https://img.shields.io/badge/Balanced-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="#retrieval-models"><img alt="High performance BGE-M3" src="https://img.shields.io/badge/High_performance-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
+  </p>
+  <p>
+    <strong>Optional integrations</strong>&nbsp;
+    <a href="#features"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
+    <a href="#tools"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
+    <a href="#features"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
+    <a href="#features"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
+    <a href="#features"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
+    <a href="#features"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
+  </p>
   <p><em>Switch AI assistants. Keep your memory.</em></p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
@@ -130,6 +150,8 @@
 > **B**  ·  Resume task `#42`. Which layout was checked and what is still open?
 
 Replace `#42` with the task number from Settings.
+
+<a id="retrieval-models"></a>
 
 ### Local models
 

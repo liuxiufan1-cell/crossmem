@@ -4,7 +4,27 @@
   <p><strong>複数の AI で記憶を共有する、ローカル優先の個人用ナレッジベース</strong></p>
   <p>さまざまな AI がひとつの頭脳を共有し、会話を重ねるたびに知識が蓄積されます。</p>
   <p>会話の自動記録とタスクの引き継ぎ · 知識の抽出と保管 · 多言語ローカル検索 · コンテキストとトークン使用量の最適化 · Obsidian 連携 · 管理ダッシュボード · 任意のクラウド同期</p>
-  <p><strong>Antigravity · Claude Code · Codex · MCP-Compatible Agents</strong></p>
+  <p>
+    <a href="#start"><img alt="Antigravity" src="https://img.shields.io/badge/Antigravity-2563eb?style=flat" height="26" /></a>
+    <a href="#start"><img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-b84d2d?style=flat" height="26" /></a>
+    <a href="#start"><img alt="Codex" src="https://img.shields.io/badge/Codex-087c6c?style=flat" height="26" /></a>
+    <a href="#start"><img alt="MCP-Compatible Agents" src="https://img.shields.io/badge/MCP--Compatible_Agents-7246c2?style=flat" height="26" /></a>
+  </p>
+  <p>
+    <strong>ローカル検索モデル</strong>&nbsp;
+    <a href="#retrieval-models"><img alt="軽量 MiniLM" src="https://img.shields.io/badge/%E8%BB%BD%E9%87%8F-MiniLM-0f766e?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="#retrieval-models"><img alt="バランス E5 Base" src="https://img.shields.io/badge/%E3%83%90%E3%83%A9%E3%83%B3%E3%82%B9-E5_Base-2563eb?style=flat&amp;labelColor=303947" height="23" /></a>
+    <a href="#retrieval-models"><img alt="高性能 BGE-M3" src="https://img.shields.io/badge/%E9%AB%98%E6%80%A7%E8%83%BD-BGE--M3-7042bd?style=flat&amp;labelColor=303947" height="23" /></a>
+  </p>
+  <p>
+    <strong>任意の外部連携</strong>&nbsp;
+    <a href="#主な機能"><img alt="Obsidian" src="https://img.shields.io/badge/Obsidian-303947?style=flat&amp;logo=obsidian&amp;logoColor=ad8aff" height="23" /></a>
+    <a href="#tools"><img alt="Supabase" src="https://img.shields.io/badge/Supabase-303947?style=flat&amp;logo=supabase&amp;logoColor=3ecf8e" height="23" /></a>
+    <a href="#主な機能"><img alt="Google Drive" src="https://img.shields.io/badge/Google_Drive-303947?style=flat&amp;logo=googledrive&amp;logoColor=6eabff" height="23" /></a>
+    <a href="#主な機能"><img alt="WebDAV" src="https://img.shields.io/badge/WebDAV-303947?style=flat" height="23" /></a>
+    <a href="#主な機能"><img alt="S3" src="https://img.shields.io/badge/S3-303947?style=flat" height="23" /></a>
+    <a href="#主な機能"><img alt="Cloudflare R2" src="https://img.shields.io/badge/Cloudflare_R2-303947?style=flat&amp;logo=cloudflare&amp;logoColor=ff923e" height="23" /></a>
+  </p>
   <p><em>AI を替えても、記憶はそのまま。</em></p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
@@ -129,6 +149,8 @@
 > **B**  ·  タスク `#42` を再開して。どの画面を確認済みで、何が残っていますか？
 
 設定画面に表示された実際のタスク番号で `#42` を置き換えてください。
+
+<a id="retrieval-models"></a>
 
 ### ローカルモデル
 
