@@ -24,7 +24,10 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/hero-settings.svg" alt="CrossMem Visual Settings Center" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/v0.4.0/overview-dark-en.png" />
+    <img src="docs/images/v0.4.0/overview-en.png" width="100%" alt="CrossMem v0.4.0 dashboard · sample project data" />
+  </picture>
 </p>
 
 > Local-first, zero Python dependencies. Your notes, FTS5 search index, and distilled session memories stay on your own machine—switch between **Antigravity**, **Claude Code**, and **Codex** without losing context.
@@ -65,9 +68,19 @@
 </table>
 
 <details>
-<summary>View the v0.4.0 dashboard with sample data</summary>
+<summary>More v0.4.0 screenshots · sample data</summary>
 
-<p align="center"><img src="docs/images/overview-en.png" width="100%" alt="Overview with example data" /></p>
+**Find a task to resume**
+
+<p align="center"><img src="docs/images/v0.4.0/tasks-en.png" alt="Find a task to resume" width="100%" /></p>
+
+**Project timeline and handoffs**
+
+<p align="center"><img src="docs/images/v0.4.0/timeline-en.png" alt="Project timeline and handoffs" width="100%" /></p>
+
+**Local model selection**
+
+<p align="center"><img src="docs/images/v0.4.0/models-en.png" alt="Local model selection" width="100%" /></p>
 
 </details>
 

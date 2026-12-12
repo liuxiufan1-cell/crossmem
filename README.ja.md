@@ -24,7 +24,10 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/hero-settings.svg" alt="CrossMem ビジュアル設定センター" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/v0.4.0/overview-dark-ja.png" />
+    <img src="docs/images/v0.4.0/overview-ja.png" width="100%" alt="CrossMem v0.4.0 の概要（サンプルプロジェクト）" />
+  </picture>
 </p>
 
 > Local-First・Python 不要。ノート・全文検索インデックス・要約メモリはすべて自分の PC 内に保存され、**Antigravity**・**Claude Code**・**Codex** を切り替えても文脈が途切れません。
@@ -65,9 +68,19 @@
 </table>
 
 <details>
-<summary>v0.4.0 の設定画面を見る（サンプルデータ）</summary>
+<summary>v0.4.0 の画面をもっと見る（サンプルデータ）</summary>
 
-<p align="center"><img src="docs/images/overview-ja.png" width="100%" alt="サンプルデータの概要画面" /></p>
+**タスクの検索と再開**
+
+<p align="center"><img src="docs/images/v0.4.0/tasks-ja.png" alt="タスクの検索と再開" width="100%" /></p>
+
+**プロジェクト履歴と引き継ぎ**
+
+<p align="center"><img src="docs/images/v0.4.0/timeline-ja.png" alt="プロジェクト履歴と引き継ぎ" width="100%" /></p>
+
+**ローカルモデルの選択**
+
+<p align="center"><img src="docs/images/v0.4.0/models-ja.png" alt="ローカルモデルの選択" width="100%" /></p>
 
 </details>
 

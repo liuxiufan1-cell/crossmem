@@ -24,7 +24,10 @@
 </div>
 
 <p align="center">
-  <img src="docs/images/hero-settings.svg" alt="CrossMem 三语可视化设置中心" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/v0.4.0/overview-dark-zh.png" />
+    <img src="docs/images/v0.4.0/overview-zh.png" width="100%" alt="CrossMem v0.4.0 概览（示例项目）" />
+  </picture>
 </p>
 
 > 本地优先、零 Python 依赖。所有 Markdown 笔记、全文索引与精简会话记忆都留在你自己的电脑上——在 **Antigravity**、**Claude Code** 和 **Codex** 之间随时切换，接续已保存的工作。
@@ -65,9 +68,19 @@
 </table>
 
 <details>
-<summary>展开查看 v0.4.0 设置中心（示例数据）</summary>
+<summary>查看更多 v0.4.0 界面截图（示例数据）</summary>
 
-<p align="center"><img src="docs/images/overview-zh.png" width="100%" alt="使用示例数据的概览页" /></p>
+**任务卡与接续检索**
+
+<p align="center"><img src="docs/images/v0.4.0/tasks-zh.png" alt="任务卡与接续检索" width="100%" /></p>
+
+**项目全链路与进度记录**
+
+<p align="center"><img src="docs/images/v0.4.0/timeline-zh.png" alt="项目全链路与进度记录" width="100%" /></p>
+
+**本地模型选择**
+
+<p align="center"><img src="docs/images/v0.4.0/models-zh.png" alt="本地模型选择" width="100%" /></p>
 
 </details>
 
