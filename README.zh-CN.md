@@ -1,9 +1,11 @@
 <div align="center">
   <img src="assets/logo.svg" width="76" height="76" alt="CrossMem Logo" />
   <h1>CrossMem</h1>
-  <p><strong>本地优先的多端 AI 共享记忆与个人知识库插件</strong></p>
-  <p>换个 AI 客户端，也能从上次停下的地方继续。任务卡会记录进度、已验证的结果和下一步。<br />你可以跨语言检索本地资料，沿项目时间线回顾进展，把阶段成果整理成 Obsidian 笔记。</p>
-  <p>Antigravity · Claude Code · Codex · Hermes</p>
+  <p><strong>本地优先的跨 AI 共享记忆与个人知识库系统</strong></p>
+  <p>让不同的 AI 共享同一个大脑，让每一次对话都能积累价值。</p>
+  <p>自动记忆与任务接续 · 知识提炼与归档 · 多语言本地检索 · 智能上下文与 Token 优化 · Obsidian 集成 · 可视化管理 · 可选云同步</p>
+  <p><strong>Antigravity · Claude Code · Codex · MCP-Compatible Agents</strong></p>
+  <p><em>AI 可以更换，记忆无需重来。</em></p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
     <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.0/tests"><img src="https://img.shields.io/badge/Tests-91_passed-4c1" alt="v0.4.0 · 91 tests passed locally" /></a>
@@ -152,7 +154,7 @@
 | --- | --- | --- |
 | **运行环境（必装）** | **Node.js `22.16+ (22.x) / 24+`** | 依赖内置 `node:sqlite`；打开终端运行 `node -v` 检查，不足请去 [nodejs.org](https://nodejs.org/) 下载最新 LTS |
 | **代码工具（必装）** | **Git** | 运行 `git --version` 检查，未安装请去 [git-scm.com](https://git-scm.com/) 下载 |
-| **AI 客户端（至少 1 个）** | **Antigravity / Claude Code / Codex / Hermes** | 本插件用于上述客户端（无需在 Obsidian 里装插件） |
+| **AI 客户端（至少 1 个）** | **Antigravity / Claude Code / Codex / Hermes Agent** | 本插件用于上述客户端（无需在 Obsidian 里装插件） |
 | **零额外负担** | 无需 Python / Docker / 付费 Key | 纯本地开箱即用，无常驻后台进程；Obsidian、Supabase、网盘均为可选 |
 
 ---

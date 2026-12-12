@@ -2,8 +2,10 @@
   <img src="assets/logo.svg" width="76" height="76" alt="CrossMem Logo" />
   <h1>CrossMem</h1>
   <p><strong>Local-first shared memory and a personal knowledge base for AI assistants</strong></p>
-  <p>Switch AI clients and pick up where you left off. Task cards track progress, verified results and next steps.<br />Search local notes across languages, review the project timeline and save milestones to Obsidian.</p>
-  <p>Antigravity · Claude Code · Codex · Hermes</p>
+  <p>Give your AI assistants a shared brain so every conversation builds on the last.</p>
+  <p>Automatic memory and task handoffs · Knowledge extraction and archiving · Multilingual local search · Context and token optimization · Obsidian integration · Visual dashboard · Optional cloud sync</p>
+  <p><strong>Antigravity · Claude Code · Codex · MCP-Compatible Agents</strong></p>
+  <p><em>Switch AI assistants. Keep your memory.</em></p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
     <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.0/tests"><img src="https://img.shields.io/badge/Tests-91_passed-4c1" alt="v0.4.0 · 91 tests passed locally" /></a>
@@ -153,7 +155,7 @@ E5 Small and E5 Large remain available. Check the installation stage and reporte
 | --- | --- | --- |
 | **Runtime (Required)** | **Node.js `22.16+ (22.x) / 24+`** | Uses built-in `node:sqlite`. Run `node -v` to verify; download LTS at [nodejs.org](https://nodejs.org/) |
 | **Git (Required)** | **Git** | Run `git --version` to verify; download at [git-scm.com](https://git-scm.com/) |
-| **AI Client (At least 1)** | **Antigravity / Claude Code / Codex / Hermes** | CrossMem runs inside your AI client(s), not inside Obsidian |
+| **AI Client (At least 1)** | **Antigravity / Claude Code / Codex / Hermes Agent** | CrossMem runs inside your AI client(s), not inside Obsidian |
 | **Zero Extra Overhead** | No Python / Docker / Paid API Key | Local-first with zero background daemons; Obsidian, Supabase, and cloud drives are optional |
 
 ---

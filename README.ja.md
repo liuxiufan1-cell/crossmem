@@ -1,9 +1,11 @@
 <div align="center">
   <img src="assets/logo.svg" width="76" height="76" alt="CrossMem Logo" />
   <h1>CrossMem</h1>
-  <p><strong>複数の AI クライアントで記憶を共有できる、ローカル優先の個人用ナレッジベース</strong></p>
-  <p>AI クライアントを切り替えても、前回の続きから作業できます。タスクカードには進捗、確認済みの結果、次にやることが残ります。<br />言語をまたいで手元の資料を検索し、プロジェクトのタイムラインで経緯を振り返り、成果を Obsidian のノートにまとめられます。</p>
-  <p>Antigravity · Claude Code · Codex · Hermes</p>
+  <p><strong>複数の AI で記憶を共有する、ローカル優先の個人用ナレッジベース</strong></p>
+  <p>さまざまな AI がひとつの頭脳を共有し、会話を重ねるたびに知識が蓄積されます。</p>
+  <p>会話の自動記録とタスクの引き継ぎ · 知識の抽出と保管 · 多言語ローカル検索 · コンテキストとトークン使用量の最適化 · Obsidian 連携 · 管理ダッシュボード · 任意のクラウド同期</p>
+  <p><strong>Antigravity · Claude Code · Codex · MCP-Compatible Agents</strong></p>
+  <p><em>AI を替えても、記憶はそのまま。</em></p>
   <p>
     <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
     <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.0/tests"><img src="https://img.shields.io/badge/Tests-91_passed-4c1" alt="v0.4.0 · 91 tests passed locally" /></a>
@@ -152,7 +154,7 @@ E5 Small と E5 Large も選択できます。ダウンロードできない場�
 | --- | --- | --- |
 | **ランタイム（必須）** | **Node.js `22.16+ (22.x) / 24+`** | 組み込み `node:sqlite` を使用。`node -v` で確認し、不足時は [nodejs.org](https://nodejs.org/) から LTS を導入 |
 | **Git（必須）** | **Git** | `git --version` で確認。未導入時は [git-scm.com](https://git-scm.com/) から導入 |
-| **AI クライアント（1 つ以上）** | **Antigravity / Claude Code / Codex / Hermes** | AI クライアント側で動作します（Obsidian プラグインは不要） |
+| **AI クライアント（1 つ以上）** | **Antigravity / Claude Code / Codex / Hermes Agent** | AI クライアント側で動作します（Obsidian プラグインは不要） |
 | **追加コストなし** | Python / Docker / 有料 API キー不要 | 常駐プロセスゼロ・ローカル完結。Obsidian・Supabase・クラウドドライブは任意 |
 
 ---
