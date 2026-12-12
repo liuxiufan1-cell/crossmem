@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 const entry = resolve('ui/settings-entry.ts');
@@ -312,6 +312,81 @@ const html = `<!doctype html>
       .doc-row { grid-template-columns: 72px 1fr; }
       .doc-row .muted { grid-column: 1 / -1; }
     }
+    .task-cards {display:grid;gap:12px;padding:12px 16px;overflow-wrap:anywhere}
+  .task-entry {border-inline-start:3px solid var(--accent);padding-inline-start:14px}
+  .task-entry summary {cursor:pointer;font-weight:600}
+  .task-stage {display:block;font-size:13px;line-height:1.6;margin:5px 0;font-weight:500;color:inherit}
+  .task-entry p {margin:8px 0;line-height:1.6}
+  .task-entry p:last-child {font:12px/1.55 monospace;opacity:.8}
+  .task-entry summary:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+    [hidden] {display:none!important}
+    body {background:var(--bg);font-size:14px;font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif}
+    :root {--radius:15px}
+
+    .shell{max-width:1060px;padding-top:24px;gap:20px}
+    .hero {background:transparent;padding:0;box-shadow:none;border:0;border-radius:0}
+    .hero{padding:18px 20px;background:linear-gradient(120deg,var(--accent-soft),rgba(56,189,248,.08)),var(--surface);border:1px solid var(--line);border-radius:16px}
+    .hero .brand{flex:1 1 300px}
+    .hero .actions{gap:7px}
+    .hero .path{font-size:11px;max-width:355px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .stats{display:none}
+    .layout{grid-template-columns:190px minmax(0,1fr);gap:22px}
+    .nav{gap:5px;padding:6px;border:0;box-shadow:none;background:transparent}
+    .nav a{padding:11px 12px;font-size:14px;font-weight:500}
+    .nav a[aria-current=true]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+    .logo{flex-shrink:0}
+    .nav .num{display:none!important}
+    .nav small{padding:14px 12px 3px;color:var(--fg-2);font-size:11px;letter-spacing:.04em}
+    .card-title h2{font-size:16px}
+    .card-head{padding:17px 20px}
+    .card-body{padding:20px}
+    .search-box{padding:24px;display:grid;gap:16px;background:linear-gradient(115deg,var(--surface),var(--accent-soft))}
+    .search-box h2{font-size:21px;margin:0;letter-spacing:-.02em}
+    .search-box p{margin:4px 0;color:var(--fg-2)}
+    .search-status,.model-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+    .search-status{justify-content:space-between}
+    #modelState{font-size:13px;font-weight:600;color:var(--accent)}
+    #modelPath{overflow-wrap:anywhere;display:block;font-size:12px;margin:7px 0}
+    .search-box summary{font-size:12px;color:var(--fg-2);cursor:pointer}
+    #modelProgress{width:100%;height:9px;accent-color:var(--accent)}
+    #modelDetails,#clientResult{font-size:13px;overflow-wrap:anywhere}
+    .task-cards{padding:20px;color:var(--fg-2)}
+    .task-entry summary{color:var(--fg)}
+    .main,.main .card,.card-body,.search-box{min-width:0}
+    .chips{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+    @media(max-width:760px){
+      .shell{padding:14px 12px 38px;gap:10px}
+      .layout{grid-template-columns:minmax(0,1fr);gap:10px}
+      .nav{display:flex;flex-wrap:wrap;padding:4px;max-width:100%}
+      .nav a{white-space:nowrap;flex-shrink:0;font-size:13px;padding:9px}
+      .nav small{display:none}
+      .search-box,.card-head,.card-body{padding:15px}
+      .hero .path{max-width:75vw}
+      .hero .actions{width:100%;flex-wrap:wrap}
+      .hero .actions button{font-size:12px;padding:7px 9px}
+    }
+    #tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0;border:0;margin:0;min-width:0}
+    .tier{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;cursor:pointer;padding:14px 12px;border:1px solid var(--line-strong);border-radius:13px;background:var(--surface);color:var(--fg)}
+    .tier:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--surface)}
+    .tier:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+    .tier input{accent-color:var(--accent);margin:0;width:16px;height:16px}
+    .tier strong{font-size:14px}.tier-tag{font-size:11px;color:var(--accent);font-weight:600}
+    .tier-size,.tier-note{grid-column:1/-1;font-size:12px;color:var(--fg-2);line-height:1.65;align-self:start}
+    .tier-size{font-size:13px;font-weight:600;color:var(--fg)}
+    .tier.prior{grid-column:1/-1;display:flex;flex-wrap:wrap;padding:9px 12px}
+    .tier.prior .tier-size{margin-left:auto}
+    @media(max-width:960px){#tiers{grid-template-columns:1fr}.tier{padding:11px}.tier-note{line-height:1.4}}
+    .task-toolbar,.card-buttons {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .task-toolbar{padding:16px 18px 0;justify-content:space-between}
+    #taskFilters button{padding:7px 10px;background:var(--surface-2);box-shadow:none;border-color:transparent}
+    #taskFilters button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
+    #taskSearch{flex:1 1 175px;min-width:0;max-width:100%;padding:9px;border:1px solid var(--line-strong);border-radius:9px;color:var(--fg);background:var(--surface)}
+    #taskPolicy{margin:0 18px 15px;font-size:12px;color:var(--fg-2)}
+    #cardPager{padding:0 18px 15px;justify-content:center}
+    .task-entry li{white-space:pre-wrap;overflow-wrap:anywhere;margin-block:10px}
+    .task-entry ol{padding-inline-start:20px;line-height:1.75}
+    .task-entry .card-buttons span{font-size:12px;overflow-wrap:anywhere;min-width:0}
+    ${readFileSync(resolve(dirname(entry),'dashboard.css'),'utf8')}
   </style>
 </head>
 <body>
@@ -325,6 +400,7 @@ const html = `<!doctype html>
         </div>
       </div>
       <div class="actions">
+        <select id="appearance"><option value="auto" data-d="auto"></option><option value="light" data-d="light"></option><option value="dark" data-d="dark"></option></select>
         <div id="langSwitch" class="lang-switch" role="group" aria-label="Language">
           <button type="button" class="lang-btn" data-lang="zh">中文</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
@@ -345,14 +421,60 @@ const html = `<!doctype html>
 
     <div class="layout">
       <nav class="nav">
-        <a href="#sec-vault"><span class="num">1</span><span data-i18n="navVault">知识库路径</span></a>
-        <a href="#sec-cloud"><span class="num">2</span><span data-i18n="navCloud">云端数据库</span></a>
-        <a href="#sec-archive"><span class="num">3</span><span data-i18n="navArchive">冷归档网盘</span></a>
-        <a href="#sec-clients"><span class="num">4</span><span data-i18n="navClients">客户端与诊断</span></a>
-        <a href="#sec-update"><span class="num">5</span><span data-i18n="navUpdate">版本与更新</span></a>
+        <small data-d="workspace"></small>
+        <a href="#sec-overview">${icon.pulse}<span data-d="overview"></span></a>
+        <a href="#sec-chain">${icon.index}<span data-d="chain"></span></a>
+        <a href="#sec-tasks">${icon.vault}<span data-i18n="navTasks"></span></a>
+        <small data-d="setup"></small>
+        <a href="#sec-quick">${icon.plug}<span data-d="quick"></span></a>
+        <a href="#sec-search">${icon.archive}<span data-d="models"></span></a>
+        <a href="#sec-clients">${icon.clients}<span data-i18n="navClients"></span></a>
+        <a href="#sec-advanced">${icon.lock}<span data-d="advanced"></span></a>
+        <div class="modelChip"><span data-d="current"></span><strong id="dashModel">—</strong><small id="versionFoot"></small></div>
       </nav>
-
       <main class="main">
+        <aside id="loadFailure" class="box" role="alert" hidden>
+          <span data-release="loadError"></span>
+          <button id="reloadState" data-release="retry" type="button"></button>
+        </aside>
+        ${readFileSync(resolve(dirname(entry),'dashboard.html'),'utf8')}
+        <section id="sec-search" class="card search-box">
+          <div><h2 id="tierTitle">本地检索模型</h2><p id="tierHint"></p></div>
+          <p class="hardwareHint" data-release="custom"></p>
+          <fieldset id="tiers" aria-labelledby="tierTitle"></fieldset>
+          <div class="search-status">
+            <span role="status" id="modelState"></span>
+            <div class="model-buttons"><button id="btnRemoveModel" type="button" hidden></button><button id="btnModel" class="primary" type="button" disabled>…</button></div>
+          </div>
+          <div id="progressInfo" role="status" aria-live="polite" hidden></div>
+          <progress aria-labelledby="progressInfo" id="modelProgress" max="100" hidden></progress>
+          <div><p id="modelDetails"></p><details><summary data-local="18"></summary><code id="modelPath"></code></details></div>
+          <div><button id="jumpClients" type="button" data-local="23"></button></div>
+        </section>
+        <section id="sec-tasks" class="card">
+          <div class="card-head"><div class="card-title"><h2 data-i18n="navTasks">任务卡</h2></div><button type="button" id="refreshTasks" data-i18n="refreshTasks">刷新进度</button></div>
+          <div class="lookupPanel">
+            <h3 data-release="check"></h3>
+            <form id="resumeForm">
+              <input type="search" maxlength="1600" id="resumeQuery" required />
+              <button id="resumeBtn" type="submit" class="primary" data-release="lookup"></button>
+            </form>
+            <p data-release="local"></p>
+            <div id="resumeResults" role="status" aria-live="polite" hidden></div>
+          </div>
+          <div class="task-toolbar">
+            <div class="card-buttons" id="taskFilters">
+              <button type="button" id="tasks-active">进行中</button>
+              <button type="button" id="tasks-sleeping">休眠</button>
+              <button type="button" id="tasks-completed">已完成</button>
+              <button type="button" id="tasks-archived">归档</button>
+            </div>
+            <input type="search" id="taskSearch" maxlength="160" />
+          </div>
+          <div id="taskCards" class="task-cards" aria-live="polite"></div>
+          <div class="card-buttons" id="cardPager" hidden><button type="button" id="cardPrev"></button><span id="cardPageNumber"></span><button type="button" id="cardNext"></button></div>
+          <p id="taskPolicy"></p>
+        </section>
         <section id="sec-vault" class="card">
           <div class="card-head">
             <div class="card-title">
@@ -414,7 +536,7 @@ const html = `<!doctype html>
             </div>
             <div id="cloudFields" class="grid" style="display:none;">
               <label>Project URL<input id="cloudUrl" type="text" placeholder="https://your-project.supabase.co" /></label>
-              <label>Publishable Key<input id="cloudPublishableKey" type="text" /></label>
+              <label>Publishable Key<input id="cloudPublishableKey" type="password" autocomplete="off" /></label>
               <label><span data-i18n="lblSecretName">令牌名称</span> <span class="hint">secretName</span><input id="cloudSecretName" type="text" value="cloud_token" /></label>
               <label><span data-i18n="lblCloudToken">运行令牌</span> <span class="hint" data-i18n="hintSecretLocal">加密写入本机，永不回显</span>
                 <div class="secret-row">
@@ -502,11 +624,12 @@ const html = `<!doctype html>
           </div>
           <div class="card-body">
             <div class="chips">
+              <label class="chip"><input id="chkHermes" type="checkbox" /><span>Hermes<small>MCP</small></span></label>
               <label class="chip"><input id="chkAntigravity" type="checkbox" checked /><span>Antigravity<small data-i18n="cliAgyDesc">侧边栏内嵌设置</small></span></label>
               <label class="chip"><input id="chkClaude" type="checkbox" checked /><span>Claude Code<small data-i18n="cliClaudeDesc">本地插件 + 钩子</small></span></label>
               <label class="chip"><input id="chkCodex" type="checkbox" checked /><span>Codex<small data-i18n="cliCodexDesc">本地插件 + 钩子</small></span></label>
             </div>
-            <div class="sub" data-i18n="diagHeading">诊断结果</div>
+            <div id="clientResult" role="status"></div><div class="sub" data-i18n="diagHeading">诊断结果</div>
             <div id="doctorList" class="doc-list"><div class="empty" data-i18n="diagEmpty">点击右上角「一键体检」查看详细结果</div></div>
           </div>
         </section>
@@ -524,7 +647,7 @@ const html = `<!doctype html>
           </div>
           <div class="card-body">
             <div class="row">
-              <span id="badgeVersion" class="badge">v0.3.4</span>
+              <span id="badgeVersion" class="badge">v0.4.0</span>
               <span id="badgeUpdateState" class="badge" data-i18n="checking">检测中</span>
               <a id="updateReleaseLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none; font-size:12px; color:var(--accent-2); text-decoration:none; font-weight:600;" data-i18n="linkReleaseNotes">查看更新说明</a>
             </div>

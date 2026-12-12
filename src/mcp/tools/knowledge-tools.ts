@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { CrossmemConfig } from '../../config/schema.js';
 import { generateReviewQuiz, ingestKnowledgeNote, verifyKnowledgeNote } from '../../knowledge/service.js';
+import { redactCredentials } from '../../memory/store.js';
 import { buildLocalIndex } from '../../storage/index-db.js';
 import { listVaultNotes, readVaultNote, writeVaultNote } from '../../storage/vault.js';
 import { errorResult, READ_ONLY_ANNOTATIONS, textResult, WRITE_ANNOTATIONS } from '../helpers.js';
@@ -31,15 +32,24 @@ export function registerKnowledgeTools(server: McpServer, config: CrossmemConfig
   server.registerTool(
     'read_note',
     {
-      description: 'Read a Markdown note by relative vault path.',
+      description: 'Read a local Markdown note. Supply limit and optionally offset for a redacted excerpt. Follow nextOffset only if necessary.',
       annotations: READ_ONLY_ANNOTATIONS,
       inputSchema: {
         path: z.string().min(1).describe('Relative path inside vault'),
+        offset:z.number().int().nonnegative().optional(),
+        limit:z.number().int().min(1).max(8000).optional(),
       },
     },
-    async ({ path }) => {
+    async ({ path,offset=0,limit }) => {
       try {
         const note = await readVaultNote(config, path);
+        if(limit!==undefined||offset){
+          const size=limit??1200;
+          const content=redactCredentials(note.doc.content);
+          return textResult(JSON.stringify({path:note.relPath,title:redactCredentials(note.doc.title),
+            evidenceStatus:note.evidenceStatus,offset,content:content.slice(offset,offset+size),
+            nextOffset:offset+size<content.length?offset+size:null}));
+        }
         return textResult({
           id: note.id,
           path: note.relPath,

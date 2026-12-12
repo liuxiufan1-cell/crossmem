@@ -1,6 +1,8 @@
 export type Locale = 'zh' | 'en' | 'ja';
 
 export interface UiDict {
+  navTasks: string;
+  refreshTasks: string;
   heroTitle: string;
   modeInit: string;
   modeMcp: string;
@@ -142,6 +144,7 @@ export interface UiDict {
 
 export const I18N: Record<Locale, UiDict> = {
   zh: {
+    navTasks: "任务卡", refreshTasks: "刷新进度",
     heroTitle: 'CrossMem 设置中心',
     modeInit: '初始化中…',
     modeMcp: 'MCP App 内嵌模式',
@@ -249,7 +252,7 @@ export const I18N: Record<Locale, UiDict> = {
     updateCheckFailedPrefix: '检查更新失败：',
     formatUpdateAvailable: (latest, current) => `发现新版本 v${latest}（当前 v${current}），可点击「立即更新」`,
     formatUpdateDone: (prev, next) => `已更新 v${prev} → v${next}，请重启 AI 客户端生效`,
-    footer: 'CrossMem · Local-First 多端共享记忆 · 配置改动三端同时生效',
+    footer: 'CrossMem · 本地优先的共享记忆',
     toastSaved: '配置已安全保存（已保留 .bak 备份）',
     toastDoctorOk: '体检通过：所有核心项正常',
     toastDoctorWarn: '体检完成：发现需要处理的配置项',
@@ -282,6 +285,7 @@ export const I18N: Record<Locale, UiDict> = {
     providerLabels: { local: '本地/同步盘归档', 'google-drive': 'Google Drive', webdav: 'WebDAV', s3: 'S3 / R2' },
   },
   en: {
+    navTasks: "Tasks", refreshTasks: "Refresh tasks",
     heroTitle: 'CrossMem Settings',
     modeInit: 'Initializing…',
     modeMcp: 'MCP App Embedded',
@@ -389,7 +393,7 @@ export const I18N: Record<Locale, UiDict> = {
     updateCheckFailedPrefix: 'Update check failed: ',
     formatUpdateAvailable: (latest, current) => `New version v${latest} available (current v${current}). Click "Update Now".`,
     formatUpdateDone: (prev, next) => `Updated v${prev} -> v${next}. Restart AI clients to apply.`,
-    footer: 'CrossMem · Local-First Shared Memory · Changes apply across all 3 clients',
+    footer: 'CrossMem · Local-first shared memory',
     toastSaved: 'Configuration saved (.bak backup created)',
     toastDoctorOk: 'Doctor passed: all core checks OK',
     toastDoctorWarn: 'Doctor finished: some items need attention',
@@ -422,6 +426,7 @@ export const I18N: Record<Locale, UiDict> = {
     providerLabels: { local: 'Local Archive', 'google-drive': 'Google Drive', webdav: 'WebDAV', s3: 'S3 / R2' },
   },
   ja: {
+    navTasks: "タスク", refreshTasks: "進捗を更新",
     heroTitle: 'CrossMem 設定センター',
     modeInit: '初期化中…',
     modeMcp: 'MCP App 埋め込み',
@@ -529,7 +534,7 @@ export const I18N: Record<Locale, UiDict> = {
     updateCheckFailedPrefix: '更新確認に失敗しました：',
     formatUpdateAvailable: (latest, current) => `新バージョン v${latest} が利用可能です（現在 v${current}）。「今すぐ更新」を押してください`,
     formatUpdateDone: (prev, next) => `v${prev} → v${next} に更新しました。AI クライアントを再起動してください`,
-    footer: 'CrossMem · Local-First 共有メモリ · 変更は全 3 クライアントに即時反映',
+    footer: 'CrossMem · ローカル優先の共有メモリ',
     toastSaved: '設定を保存しました（.bak バックアップ作成済み）',
     toastDoctorOk: '診断完了：すべての主要項目が正常です',
     toastDoctorWarn: '診断完了：確認が必要な項目があります',

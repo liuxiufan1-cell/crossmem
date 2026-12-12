@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {handoffRule} from '../cli/client-config.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { loadConfig } from '../config/loader.js';
@@ -9,6 +10,7 @@ import { registerArchiveTools } from './tools/archive-tools.js';
 import { registerHandoffTools } from './tools/handoff-tools.js';
 import { registerKnowledgeTools } from './tools/knowledge-tools.js';
 import { registerMemoryTools } from './tools/memory-tools.js';
+import { registerRecoveryTools } from './tools/recovery-tools.js';
 import { registerSearchTools } from './tools/search-tools.js';
 import { registerUiTools } from './tools/ui-tools.js';
 import { readPackageVersion } from '../updater/service.js';
@@ -19,8 +21,9 @@ export function createCrossmemServer() {
   const cloud = createCloudAdapter(config.cloud, secrets);
   const cloudDrive = createCloudDriveProvider(config, secrets);
 
-  const server = new McpServer({ name: 'crossmem', version: readPackageVersion() });
+  const server = new McpServer({ name: 'crossmem', version: readPackageVersion() }, {instructions:handoffRule});
   registerSearchTools(server, config, cloud);
+  registerRecoveryTools(server, config);
   registerKnowledgeTools(server, config);
   registerMemoryTools(server, config);
   registerHandoffTools(server, config);

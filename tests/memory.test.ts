@@ -26,13 +26,13 @@ describe('session memory distillation & cross-client hooks', () => {
 
     const res = distillTurnMemory(
       '帮我修复 src/hooks/runner.ts 中的跨端注入逻辑',
-      '已修改 src/hooks/runner.ts，增加了 session-start 自动注入近期记忆。\nOPENAI_API_KEY=sk-1234567890abcdef'
+      '已修改 src/hooks/runner.ts，增加了 session-start 自动注入近期记忆。\nOPENAI_API_KEY=REDACTION_TEST_ONLY'
     );
     expect(res).not.toBeNull();
     expect(res!.summary).toContain('目的：');
     expect(res!.summary).toContain('结论：');
     expect(res!.summary).toContain('[已脱敏]');
-    expect(res!.summary).not.toContain('sk-1234567890abcdef');
+    expect(res!.summary).not.toContain('REDACTION_TEST_ONLY');
     expect(res!.filesMentioned).toContain('src/hooks/runner.ts');
   });
 

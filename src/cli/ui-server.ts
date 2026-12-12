@@ -25,7 +25,7 @@ export interface RunningUiServer {
 }
 
 const VALID_ACTIONS = new Set<UiActionName>([
-  'getState',
+  'taskLookup', 'dashboard', 'outcomeText', 'cardPage', 'cardEvents', 'saveOutcome', 'modelStatus', 'modelInstall', 'modelPause', 'modelRemove', 'getState',
   'saveConfig',
   'saveSecret',
   'rebuildIndex',
@@ -81,7 +81,7 @@ function safeTokenMatch(provided: string, expected: string): boolean {
 function launchBrowser(url: string): void {
   try {
     if (process.platform === 'win32') {
-      spawn('cmd.exe', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
+      spawn('cmd.exe', ['/c', 'start', '', url], { windowsHide:true, detached: true, stdio: 'ignore' }).unref();
     } else if (process.platform === 'darwin') {
       spawn('open', [url], { detached: true, stdio: 'ignore' }).unref();
     } else {

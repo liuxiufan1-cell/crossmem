@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { parse as parseToml } from 'smol-toml';
+import {activateClients,configureHermes,hermesConfig,readHermes,handoffRule} from './client-config.js';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadConfig, resolveConfigPath } from '../config/loader.js';
 import { buildLocalIndex } from '../storage/index-db.js';
 
-export type ClientName = 'antigravity' | 'claude' | 'codex';
+export type ClientName = 'antigravity' | 'claude' | 'codex' | 'hermes';
 
 export interface SetupOptions {
   repoDir?: string;
   homeDir?: string;
   vaultDir?: string;
   stateDir?: string;
+  configPath?: string;
   nodePath?: string;
   clients?: ClientName[];
   dryRun?: boolean;
@@ -56,7 +58,7 @@ export function checkNodeVersion(versionStr = process.versions.node): { ok: bool
   const [majorStr, minorStr] = versionStr.split('.');
   const major = Number(majorStr || 0);
   const minor = Number(minorStr || 0);
-  const ok = major > 22 || (major === 22 && minor >= 5);
+  const ok = major >= 24 || (major === 22 && minor >= 16);
   return { ok, version: versionStr };
 }
 
@@ -77,18 +79,26 @@ function ensureDir(dirPath: string, dryRun: boolean, createdPaths: string[]): vo
 
 function backupIfExists(filePath: string, dryRun: boolean, backups: string[]): void {
   if (!existsSync(filePath)) return;
-  const bakPath = `${filePath}.bak`;
+  const bakPath = filePath + '.bak';
   if (!dryRun) {
-    copyFileSync(filePath, bakPath);
+    if (!existsSync(bakPath)) copyFileSync(filePath,bakPath);
+    else if (!readFileSync(filePath).equals(readFileSync(bakPath))) {
+      const snapshot = filePath + '.' + Date.now() + '.bak';
+      copyFileSync(filePath,snapshot);
+      backups.push(snapshot);
+      return;
+    }
   }
   backups.push(bakPath);
 }
 
 function writeJsonFile(filePath: string, data: unknown, dryRun: boolean, createdPaths: string[], backups: string[]): void {
   ensureDir(dirname(filePath), dryRun, createdPaths);
+  const serialized=JSON.stringify(data,null,2)+'\n';
+  if(existsSync(filePath) && readFileSync(filePath,'utf8')===serialized)return;
   backupIfExists(filePath, dryRun, backups);
   if (!dryRun) {
-    writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+    writeFileSync(filePath, serialized, 'utf8');
   }
   createdPaths.push(filePath);
 }
@@ -167,6 +177,11 @@ function installAntigravity(
     createdPaths.push(dstSkill);
   }
 
+  const rule=join(pluginDir,'rules','crossmem-tasks.md');
+  ensureDir(dirname(rule),dryRun,createdPaths);
+  backupIfExists(rule,dryRun,backups);
+  if(!dryRun)writeFileSync(rule,handoffRule+'\n','utf8');
+  createdPaths.push(rule);
   const srcLogo = join(repoDir, 'assets', 'logo.svg');
   const dstLogo = join(pluginDir, 'assets', 'logo.svg');
   if (existsSync(srcLogo)) {
@@ -205,21 +220,21 @@ function installAntigravity(
           {
             type: 'command',
             command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client antigravity --event session-start`,
-            timeout: 5,
+            timeout: 15,
           },
         ],
         PreInvocation: [
           {
             type: 'command',
             command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client antigravity --event pre-invocation`,
-            timeout: 5,
+            timeout: 15,
           },
         ],
         Stop: [
           {
             type: 'command',
             command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client antigravity --event stop`,
-            timeout: 5,
+            timeout: 15,
           },
         ],
       },
@@ -251,6 +266,7 @@ function installClaude(
           args: [serverJs],
           env: {
             CROSSMEM_CONFIG: configPosix,
+            CROSSMEM_CLIENT: 'claude',
           },
         },
       },
@@ -273,7 +289,7 @@ function installClaude(
               {
                 type: 'command',
                 command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client claude --event session-start`,
-                timeout: 5,
+                timeout: 15,
               },
             ],
           },
@@ -285,7 +301,7 @@ function installClaude(
               {
                 type: 'command',
                 command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client claude --event user-prompt`,
-                timeout: 5,
+                timeout: 15,
               },
             ],
           },
@@ -297,7 +313,7 @@ function installClaude(
               {
                 type: 'command',
                 command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client claude --event stop`,
-                timeout: 5,
+                timeout: 15,
               },
             ],
           },
@@ -309,7 +325,7 @@ function installClaude(
     backups
   );
 
-  const settingsPath = join(homeDir, '.claude', 'settings.json');
+  const settingsPath = claudeSettings(homeDir);
   let settings: Record<string, any> = {};
   if (existsSync(settingsPath)) {
     try {
@@ -335,6 +351,16 @@ function installClaude(
     },
   };
   writeJsonFile(settingsPath, settings, dryRun, createdPaths, backups);
+}
+
+function claudeSettings(home:string) {
+  const base=home===resolve(homedir()) && process.env.CLAUDE_CONFIG_DIR ? process.env.CLAUDE_CONFIG_DIR : join(home,'.claude');
+  return join(base,'settings.json');
+}
+
+function codexSettings(home:string) {
+  const base=home===resolve(homedir()) && process.env.CODEX_HOME ? process.env.CODEX_HOME : join(home,'.codex');
+  return join(base,'config.toml');
 }
 
 function installCodex(
@@ -386,7 +412,7 @@ function installCodex(
                 type: 'command',
                 command: makeCmd('session-start'),
                 commandWindows: makeCmd('session-start', true),
-                timeout: 5,
+                timeout: 15,
               },
             ],
           },
@@ -398,7 +424,7 @@ function installCodex(
                 type: 'command',
                 command: makeCmd('user-prompt'),
                 commandWindows: makeCmd('user-prompt', true),
-                timeout: 5,
+                timeout: 15,
               },
             ],
           },
@@ -410,7 +436,7 @@ function installCodex(
                 type: 'command',
                 command: makeCmd('stop'),
                 commandWindows: makeCmd('stop', true),
-                timeout: 5,
+                timeout: 15,
               },
             ],
           },
@@ -422,25 +448,35 @@ function installCodex(
     backups
   );
 
-  const codexTomlPath = join(homeDir, '.codex', 'config.toml');
+  const codexTomlPath = codexSettings(homeDir);
   ensureDir(dirname(codexTomlPath), dryRun, createdPaths);
   const existingToml = existsSync(codexTomlPath) ? readFileSync(codexTomlPath, 'utf8') : '';
-  const blocks: string[] = [];
-  if (!existingToml.includes('[marketplaces.crossmem-local]')) {
-    blocks.push(
-      `[marketplaces.crossmem-local]\nsource_type = "local"\nsource = '${resolve(repoDir)}'`
-    );
-  }
-  if (!existingToml.includes('[plugins."crossmem@crossmem-local"]')) {
-    blocks.push(`[plugins."crossmem@crossmem-local"]\nenabled = true`);
-  }
-  if (blocks.length > 0) {
-    backupIfExists(codexTomlPath, dryRun, backups);
-    const sep = existingToml.length > 0 && !existingToml.endsWith('\n') ? '\n\n' : existingToml.length > 0 ? '\n' : '';
-    const nextToml = `${existingToml}${sep}${blocks.join('\n\n')}\n`;
-    if (!dryRun) {
-      writeFileSync(codexTomlPath, nextToml, 'utf8');
+  let nextToml = existingToml;
+  function updateSection(header:string, fields:Record<string,string>) {
+    const lines=nextToml.split(/\r?\n/);
+    const normalize=(line:string)=>line.split('#')[0].trim().replace(/['"\s]/g,'');
+    let start=lines.findIndex(line=>normalize(line)===normalize(header));
+    if(start<0) {
+      if(lines.at(-1)!=='')lines.push('');
+      start=lines.push(header)-1;
     }
+    let end=start+1;
+    while(end<lines.length && !lines[end].trimStart().startsWith('['))end++;
+    for(const [name,value] of Object.entries(fields)) {
+      const index=lines.findIndex((line,i)=>i>start&&i<end&&line.split('=')[0].trim()===name);
+      const assignment=name+' = '+value;
+      if(index<0)lines.splice(start+1,0,assignment);
+      else lines[index]=assignment;
+      if(index<0)end++;
+    }
+    nextToml=lines.join(existingToml.includes('\r\n')?'\r\n':'\n');
+  }
+  updateSection('[marketplaces.crossmem-local]',{source_type:'"local"',source:JSON.stringify(resolve(repoDir))});
+  updateSection('[plugins."crossmem@crossmem-local"]',{enabled:'true'});
+  if(nextToml!==existingToml) {
+    parseToml(nextToml);
+    backupIfExists(codexTomlPath,dryRun,backups);
+    if(!dryRun)writeFileSync(codexTomlPath,nextToml,'utf8');
     createdPaths.push(codexTomlPath);
   }
 }
@@ -450,9 +486,10 @@ export function runSetup(options: SetupOptions = {}): SetupResult {
   const homeDir = resolve(options.homeDir ?? homedir());
   const vaultDir = resolve(options.vaultDir ?? join(homeDir, '.crossmem', 'vault'));
   const stateDir = resolve(options.stateDir ?? join(homeDir, '.crossmem', 'state'));
-  const configPath = join(stateDir, 'config.json');
+  const configPath = resolve(options.configPath ?? join(stateDir, 'config.json'));
   const nodePosix = (options.nodePath ?? process.execPath).replaceAll('\\', '/');
-  const clients = options.clients?.length ? options.clients : [...ALL_CLIENTS];
+  const clients = options.clients?.length ? [...new Set(options.clients)] : [...ALL_CLIENTS];
+  if(!options.clients?.length && existsSync(hermesConfig(homeDir))) clients.push('hermes');
   const dryRun = Boolean(options.dryRun);
 
   const createdPaths: string[] = [];
@@ -461,7 +498,7 @@ export function runSetup(options: SetupOptions = {}): SetupResult {
 
   const nodeVer = checkNodeVersion();
   if (!nodeVer.ok) {
-    throw new Error(`Node.js >= 22.5.0 is required (found v${nodeVer.version})`);
+    throw new Error(`Node.js 22.16+ (22.x) or >=24.0.0 is required (found v${nodeVer.version})`);
   }
 
   const serverJsAbs = join(repoDir, 'dist', 'src', 'mcp', 'server.js');
@@ -470,6 +507,23 @@ export function runSetup(options: SetupOptions = {}): SetupResult {
     throw new Error(`Compiled build artifacts missing in ${join(repoDir, 'dist')}. Run "npm run build" first.`);
   }
 
+  const hermesFile=clients.includes('hermes')?hermesConfig(homeDir):'';
+  const yaml=hermesFile ? configureHermes(hermesFile,nodePosix,toPosixPath(serverJsAbs),toPosixPath(configPath)) : '';
+  if(clients.includes('codex')) {
+    const file=codexSettings(homeDir);
+    if(existsSync(file)) {
+      try { parseToml(readFileSync(file,'utf8')); } catch { throw new Error('Invalid Codex TOML: '+file); }
+    }
+  }
+  if(clients.includes('claude')) {
+    const file=claudeSettings(homeDir);
+    if(existsSync(file)) {
+      try { JSON.parse(readFileSync(file,'utf8')); } catch { throw new Error('Invalid Claude settings: '+file); }
+    }
+  }
+
+  const existing = existsSync(configPath) && !options.forceConfig ? loadConfig(configPath) : undefined;
+  if (!existing) {
   // 1. Initialize two-zone Obsidian vault directories
   const vaultSubdirs = [
     '00_AI_Knowledge/cards',
@@ -491,6 +545,7 @@ export function runSetup(options: SetupOptions = {}): SetupResult {
     createdPaths.push(homeMdPath);
   }
 
+  }
   // 2. Initialize stateDir & config.json (preserve existing unless forceConfig=true)
   ensureDir(stateDir, dryRun, createdPaths);
   if (!existsSync(configPath) || options.forceConfig) {
@@ -514,9 +569,27 @@ export function runSetup(options: SetupOptions = {}): SetupResult {
     installCodex(repoDir, homeDir, nodePosix, serverJs, runnerJs, configPosix, dryRun, createdPaths, backups);
   }
 
+  if(hermesFile) {
+    const skill=join(dirname(hermesFile),'skills','crossmem-tasks','SKILL.md');
+    const content=['---','name: crossmem-tasks','description: CrossMem shared task cards, multilingual follow-ups and cross-client handoffs.','---',
+      handoffRule,'For read-only shared task status, use the CrossMem task_list tool. Do not execute any task or change status.', ''].join('\n');
+    if(!existsSync(skill)||readFileSync(skill,'utf8')!==content){
+      ensureDir(dirname(skill),dryRun,createdPaths);
+      backupIfExists(skill,dryRun,backups);
+      if(!dryRun)writeFileSync(skill,content,'utf8');
+      createdPaths.push(skill);
+    }
+    ensureDir(dirname(hermesFile),dryRun,createdPaths);
+    if(!existsSync(hermesFile)||readFileSync(hermesFile,'utf8')!==yaml){
+      backupIfExists(hermesFile,dryRun,backups);
+      if(!dryRun)writeFileSync(hermesFile,yaml,'utf8');
+      createdPaths.push(hermesFile);
+    }
+  }
+
   // 4. Build initial FTS5 index
   let indexDocs = 0;
-  if (!dryRun) {
+  if (!dryRun && !(existing && existsSync(join(existing.stateDir, "kb-index.db")))) {
     const cfg = loadConfig(configPath);
     const idx = buildLocalIndex(cfg);
     indexDocs = idx.docCount;
@@ -541,7 +614,7 @@ export function runSetup(options: SetupOptions = {}): SetupResult {
 export function runDoctor(options: SetupOptions = {}): DoctorResult {
   const repoDir = resolve(options.repoDir ?? defaultRepoDir());
   const homeDir = resolve(options.homeDir ?? homedir());
-  const configPath = options.stateDir
+  const configPath = options.configPath ? resolve(options.configPath) : options.stateDir
     ? resolve(options.stateDir, 'config.json')
     : resolveConfigPath(homeDir, repoDir);
   const stateDir = dirname(configPath);
@@ -549,7 +622,7 @@ export function runDoctor(options: SetupOptions = {}): DoctorResult {
 
   const nodeVer = checkNodeVersion();
   checks.push({
-    name: 'Node.js >= 22.5.0',
+    name: 'Node.js 22.16+ (22.x) or >=24.0.0',
     status: nodeVer.ok ? 'PASS' : 'FAIL',
     detail: `v${nodeVer.version}`,
   });
@@ -602,9 +675,12 @@ export function runDoctor(options: SetupOptions = {}): DoctorResult {
       const server = readJson(manifest).mcpServers?.crossmem;
       const valid = typeof server?.command === 'string' && server.command.trim() &&
         Array.isArray(server.args) && typeof server.args[0] === 'string' && existsSync(server.args[0]) &&
-        typeof server.env?.CROSSMEM_CONFIG === 'string' && existsSync(server.env.CROSSMEM_CONFIG);
+        typeof server.env?.CROSSMEM_CONFIG === 'string' && existsSync(server.env.CROSSMEM_CONFIG) &&
+        resolve(server.env.CROSSMEM_CONFIG)===resolve(configPath) &&
+        resolve(server.args[0])===join(repoDir,'dist','src','mcp','server.js');
       if (!valid) throw new Error('Invalid server configuration');
-      const active = enabled();
+      const identity=name.split(' ')[0].toLowerCase();
+      const active = enabled() && server.env.CROSSMEM_CLIENT===identity;
       checks.push({ name, status: active ? 'PASS' : 'FAIL', detail: active ? manifest : 'Plugin disabled or missing enabled setting' });
     } catch {
       checks.push({ name, status: 'FAIL', detail: 'Invalid or missing plugin configuration: ' + manifest });
@@ -613,14 +689,26 @@ export function runDoctor(options: SetupOptions = {}): DoctorResult {
   checkClient('Antigravity plugin', join(agDir, 'mcp_config.json'), () =>
     readJson(join(agDir, 'hooks.json')).crossmem?.enabled === true);
   checkClient('Claude Code plugin', join(repoDir, 'plugin', '.mcp.json'), () =>
-    readJson(join(homeDir, '.claude', 'settings.json')).enabledPlugins?.[pluginKey] === true);
+    readJson(claudeSettings(homeDir)).enabledPlugins?.[pluginKey] === true);
   checkClient('Codex plugin', join(repoDir, 'plugin', '.codex-plugin', 'mcp.json'), () => {
-    const settings = parseToml(readFileSync(join(homeDir, '.codex', 'config.toml'), 'utf8')) as {
+    const settings = parseToml(readFileSync(codexSettings(homeDir), 'utf8')) as {
       plugins?: Record<string, { enabled?: boolean }>;
     };
     return settings.plugins?.[pluginKey]?.enabled === true;
   });
 
+  const hf=hermesConfig(homeDir);
+  if(existsSync(hf)||options.clients?.includes('hermes')){
+    let status:DoctorCheck['status']='WARN';
+    try {
+      const settings=readHermes(hf).toJS();
+      const server=settings?.mcp_servers?.crossmem;
+      if(server)status=server.enabled!==false && server.env?.CROSSMEM_CLIENT==='hermes' && resolve(server.args[0])===join(repoDir,'dist','src','mcp','server.js') &&
+        resolve(server.env.CROSSMEM_CONFIG)===resolve(configPath) && existsSync(server.args[0]) &&
+        !settings.platform_toolsets?.cli?.includes('no_mcp')?'PASS':'FAIL';
+    }catch{status='FAIL';}
+    checks.push({name:'Hermes plugin',status,detail:hf});
+  }
   return {
     ok: checks.every((c) => c.status !== 'FAIL'),
     checks,
@@ -652,12 +740,12 @@ export function parseCliArgs(argv: string[]): ParsedCliArgs {
     else if (a === '--force-config') out.forceConfig = true;
     else if (a === '--vault' && argv[i + 1]) out.vaultDir = argv[++i];
     else if (a === '--state' && argv[i + 1]) out.stateDir = argv[++i];
-    else if (a === '--clients' && argv[i + 1]) {
-      const list = argv[++i]
-        .split(',')
-        .map((s) => s.trim().toLowerCase())
-        .filter((s): s is ClientName => s === 'antigravity' || s === 'claude' || s === 'codex');
-      if (list.length) out.clients = list;
+    else if (a === '--clients') {
+      const list = (argv[++i]??'').split(',').map(s=>s.trim().toLowerCase());
+      if(!list.every((s):s is ClientName=>s==='antigravity'||s==='claude'||s==='codex'||s==='hermes')){
+        throw new Error('Invalid --clients selection. Use antigravity,claude,codex,hermes.');
+      }
+      out.clients = list;
     }
   }
   return out;
@@ -673,7 +761,7 @@ Usage:
 Options:
   --vault <dir>       Path to your Obsidian vault (default: ~/.crossmem/vault)
   --state <dir>       Path to CrossMem state & config (default: ~/.crossmem/state)
-  --clients <list>    Comma-separated: antigravity,claude,codex (default: all)
+  --clients <list>    Comma-separated: antigravity,claude,codex,hermes (Hermes when detected)
   --dry-run           Preview changes without writing files
   --force-config      Overwrite existing config.json (creates .bak backup first)
   --doctor            Run environment & client configuration diagnostics
@@ -713,12 +801,16 @@ if (isMainModule()) {
       dryRun: args.dryRun,
       forceConfig: args.forceConfig,
     });
+    if(!res.dryRun) {
+      const pending=activateClients(res.repoDir,homedir(),res.installedClients);
+      if(pending.length)res.warnings.push('Client activation pending: '+pending.join(', '));
+    }
     console.log(
       `[CrossMem] ${res.dryRun ? 'Dry-run complete' : 'Setup complete'} for: ${res.installedClients.join(', ')}`
     );
     console.log(`  Vault:  ${res.vaultDir}`);
     console.log(`  Config: ${res.configPath}`);
-    if (!res.dryRun) console.log(`  Index:  ${res.indexDocs} document(s) indexed`);
+    if (!res.dryRun && res.indexDocs) console.log(`  Index:  ${res.indexDocs} document(s) indexed`);
     if (res.backups.length) console.log(`  Backups created: ${res.backups.length}`);
     for (const w of res.warnings) console.log(`  [WARN] ${w}`);
     console.log('Restart your AI client(s) and ask: "Run system_status from crossmem."');

@@ -36,18 +36,19 @@ describe('Handoff & Distill Isolation', () => {
     const elapsed = Date.now() - t0;
 
     expect(elapsed).toBeLessThan(150);
-    expect(first).toContain('第一轮回复');
+    expect(first).not.toContain('第一轮回复');
+    expect(first).toContain('尚无回复记录');
     expect(first).toContain('第二轮问题');
 
     const second = readAutoCheckpoint(stateDir, proj, 'claude', { session_id: 'c1' }, { force: false });
     expect(second).toBe('');
 
     const forced = readAutoCheckpoint(stateDir, proj, 'claude', { session_id: 'c1' }, { force: true });
-    expect(forced).toContain('第一轮回复');
+    expect(forced).toContain('第二轮问题');
 
-    recordAutoCheckpoint(stateDir, proj, 'codex', { session_id: 's2', prompt: 'TOKEN=sk-secret1234567890' }, 'user-prompt');
+    recordAutoCheckpoint(stateDir, proj, 'codex', { session_id: 's2', prompt: 'TOKEN=REDACTION_TEST_ONLY' }, 'user-prompt');
     const scrubbed = readAutoCheckpoint(stateDir, proj, 'antigravity', { session_id: 'a1' }, { force: true });
-    expect(scrubbed).not.toContain('sk-secret1234567890');
+    expect(scrubbed).not.toContain('REDACTION_TEST_ONLY');
     expect(scrubbed).toContain('此段可能含凭据');
   });
 

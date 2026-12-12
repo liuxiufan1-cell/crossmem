@@ -18,6 +18,8 @@ export const cloudConfigSchema = z.object({
 });
 
 export const searchConfigSchema = z.object({
+  semanticModelDir: z.string().min(1).optional(),
+  compactRecall: z.boolean().default(false),
   maxCharsPerItem: z.number().int().min(100).max(4000).default(600),
   defaultLimit: z.number().int().min(1).max(50).default(10),
 });

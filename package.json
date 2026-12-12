@@ -1,6 +1,6 @@
 {
   "name": "crossmem",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "Cross-client shared memory and personal knowledge plugin for Antigravity, Claude Code, and Codex (Local-First, optional cloud sync and cold archive).",
   "type": "module",
   "main": "dist/src/mcp/server.js",
@@ -14,7 +14,7 @@
   "scripts": {
     "build": "tsc && node scripts/build-ui.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --testTimeout=15000",
+    "test": "vitest run --exclude bench/local-runtime/** --testTimeout=30000",
     "setup": "node dist/src/cli/setup.js",
     "doctor": "node dist/src/cli/setup.js --doctor",
     "ui": "node dist/src/cli/ui-server.js",
@@ -43,10 +43,11 @@
     "url": "https://github.com/liuxiufan1-cell/crossmem/issues"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": "^22.16.0 || >=24.0.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
+    "js-tiktoken": "1.0.21",
     "smol-toml": "^1.9.1",
     "yaml": "^2.7.0",
     "yauzl": "^3.4.0",

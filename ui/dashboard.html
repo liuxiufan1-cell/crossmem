@@ -1,0 +1,71 @@
+<section id="sec-overview" class="dashboard">
+  <div class="viewTop"><h2 data-d="overview"></h2>
+    <div class="filters"><select id="dashProject"></select><button type="button" id="reloadOverview"><span aria-hidden="true">↻</span><span data-d="refresh"></span></button></div>
+  </div>
+  <article class="box introBox" id="welcome" hidden>
+    <div><h3 data-release="welcome"></h3><p data-release="start"></p></div>
+    <div class="filters"><a id="openWelcome" href="#sec-quick" data-release="open"></a>
+      <button type="button" id="skipWelcome" data-release="skip"></button></div>
+  </article>
+  <div class="metrics">
+    <article class="metric isToken"><span data-d="saving"></span><strong id="tokenSaved">—</strong><small data-d="estimate"></small></article>
+    <article class="metric"><span data-d="count"></span><strong id="totalCards">—</strong><small><b id="projectCount">—</b> <span data-d="projects"></span></small></article>
+    <article class="metric"><span data-d="versions"></span><strong id="totalEvents">—</strong><small data-d="total"></small></article>
+    <article class="metric"><span data-d="outcome"></span><strong id="countedNotes">—</strong><small>Obsidian · Markdown</small></article>
+  </div>
+  <div class="dashGrid">
+    <article class="box">
+      <div class="panelTop"><h3 data-d="usage"></h3><span class="softTag" data-release="estimate"></span></div>
+      <div class="tokenGrid">
+        <div id="tokenRing"><div><b id="savedPercent">—</b><small>Token</small></div></div>
+        <div class="tokenLabels">
+          <span><i class="stateDot archived"></i><span data-d="before"></span></span><strong id="rawTokens">—</strong>
+          <span><i class="stateDot active"></i><span data-d="after"></span></span><strong id="compactTokens">—</strong>
+        </div>
+      </div>
+      <details class="method"><summary data-d="explain"></summary><p data-d="method"></p><p id="gaps" hidden data-d="gaps"></p></details>
+    </article>
+    <article class="box activityBox">
+      <div class="panelTop"><h3 data-d="activity"></h3>
+        <div id="period" class="segmented" role="group"><button type="button" aria-pressed="false" data-days="7">7</button><button type="button" aria-pressed="true" data-days="30">30</button><button type="button" aria-pressed="false" data-days="90">90</button></div>
+      </div>
+      <div id="rangeEvents" aria-live="polite"></div>
+      <div id="activityChart"></div><div id="dates"></div>
+    </article>
+    <article class="box">
+      <div class="panelTop"><h3 data-d="status"></h3><a href="#sec-tasks" data-i18n="navTasks"></a></div>
+      <div id="statusTrack"></div><div id="statusList"></div>
+      <div class="panelTop clientsTitle"><h3 data-d="sources"></h3><span id="rangeDays" class="softTag"></span></div>
+      <div id="sourceList"></div>
+    </article>
+    <article class="box recentBox">
+      <div class="panelTop"><h3 data-d="recent"></h3><a href="#sec-chain" data-d="see"></a></div>
+      <div id="recentList"></div>
+    </article>
+  </div>
+</section>
+<section id="sec-chain" class="dashboard" hidden>
+  <div class="viewTop"><h2 data-d="chain"></h2><div class="filters"><select id="chainProject"></select><button id="reloadChain" type="button"><span aria-hidden="true">↻</span><span data-d="refresh"></span></button></div></div>
+  <p class="viewHelp" data-d="path"></p><div id="projectList"></div>
+</section>
+<section id="sec-quick" class="dashboard" hidden>
+  <div class="viewTop"><h2 data-d="quick"></h2></div>
+  <p class="viewHelp" data-d="quickIntro"></p>
+  <div class="guide card">
+    <a href="#sec-vault"><b>01</b><div><h3 data-d="storage"></h3><p data-d="storageHint"></p></div><span>→</span></a>
+    <a href="#sec-search"><b>02</b><div><h3 data-d="pick"></h3><p data-d="pickHint"></p></div><span>→</span></a>
+    <a href="#sec-clients"><b>03</b><div><h3 data-d="connect"></h3><p data-d="connectHint"></p></div><span>→</span></a>
+  </div>
+  <article class="box try"><h3 data-d="tryIt"></h3><p data-d="tip"></p><a href="#sec-chain" data-d="chain"></a></article>
+</section>
+<section id="sec-advanced" class="dashboard" hidden>
+  <div class="viewTop"><h2 data-d="advanced"></h2></div>
+  <article class="box"><h3 data-d="options"></h3><p class="viewHelp" data-d="advancedHint"></p>
+    <div class="grid"><label><span data-d="max"></span><input type="number" min="1" max="50" id="recallLimit" /></label><label><span data-d="chars"></span><input type="number" min="100" max="4000" id="recallChars"/></label></div>
+    <label class="inlineCheck"><input type="checkbox" id="compactRecall" /><span data-d="compact"></span></label>
+  </article>
+  <article class="box"><h3 data-d="additional"></h3>
+    <div class="links"><a href="#sec-vault" data-i18n="navVault"></a><a href="#sec-cloud" data-i18n="navCloud"></a><a href="#sec-archive" data-i18n="navArchive"></a><a href="#sec-update" data-i18n="navUpdate"></a></div>
+  </article>
+</section>
+<dialog id="outcomeDialog" aria-labelledby="outcomeName"><div class="panelTop"><h3 id="outcomeName"></h3><button type="button" id="closeOutcome" data-d="close"></button></div><p id="outcomePath"></p><div id="outcomeContent"></div></dialog>

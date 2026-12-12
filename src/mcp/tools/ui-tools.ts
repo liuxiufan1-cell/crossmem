@@ -102,7 +102,7 @@ export function registerUiTools(server: McpServer, config?: CrossmemConfig): voi
       description: 'Internal app-only action dispatcher for the CrossMem settings UI.',
       inputSchema: {
         action: z.enum([
-          'getState',
+          'taskLookup', 'dashboard', 'outcomeText', 'cardPage', 'cardEvents', 'saveOutcome', 'modelStatus', 'modelInstall', 'modelPause', 'modelRemove', 'getState',
           'saveConfig',
           'saveSecret',
           'rebuildIndex',

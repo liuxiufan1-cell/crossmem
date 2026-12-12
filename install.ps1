@@ -3,7 +3,7 @@ param(
   [string]$InstallDir = (Join-Path $HOME '.crossmem\app'),
   [string]$VaultDir   = (Join-Path $HOME '.crossmem\vault'),
   [string]$StateDir   = (Join-Path $HOME '.crossmem\state'),
-  [string]$Clients    = 'antigravity,claude,codex',
+  [string]$Clients    = '',
   [string]$RepoUrl    = 'https://github.com/liuxiufan1-cell/crossmem.git'
 )
 
@@ -15,14 +15,14 @@ function Fail-Install {
   exit 1
 }
 
-Write-Host '[CrossMem] Checking prerequisites (Git & Node.js >= 22.5.0)...' -ForegroundColor Cyan
+Write-Host '[CrossMem] Checking prerequisites (Git & Node.js 22.16+ (22.x) or >=24.0.0)...' -ForegroundColor Cyan
 
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
   Fail-Install 'Git is not installed. Please install Git from https://git-scm.com/ and reopen PowerShell.'
 }
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  Fail-Install 'Node.js is not installed. Please install Node.js >= 22.5.0 (LTS) from https://nodejs.org/ and reopen PowerShell.'
+  Fail-Install 'Node.js is not installed. Please install Node.js 22.16+ (22.x) or >=24.0.0 (LTS) from https://nodejs.org/ and reopen PowerShell.'
 }
 
 $nodeRaw = (& node -v).Trim()
@@ -30,8 +30,8 @@ $verClean = $nodeRaw.TrimStart('v', 'V')
 $parts = $verClean.Split('.')
 $major = [int]$parts[0]
 $minor = [int]$parts[1]
-if ($major -lt 22 -or ($major -eq 22 -and $minor -lt 5)) {
-  Fail-Install "Node.js >= 22.5.0 is required (found $nodeRaw). Please upgrade at https://nodejs.org/."
+if ($major -lt 22 -or $major -eq 23 -or ($major -eq 22 -and $minor -lt 16)) {
+  Fail-Install "Node.js 22.16+ (22.x) or >=24.0.0 is required (found $nodeRaw). Please upgrade at https://nodejs.org/."
 }
 Write-Host "[CrossMem] Found Git & Node.js $nodeRaw" -ForegroundColor Green
 
@@ -66,7 +66,9 @@ try {
   if ($LASTEXITCODE -ne 0) { Fail-Install 'npm run build failed.' }
 
   Write-Host "[CrossMem] Configuring vault, index, and clients ($Clients)..." -ForegroundColor Cyan
-  & node dist/src/cli/setup.js --vault $VaultDir --state $StateDir --clients $Clients
+  $setupArgs = @('dist/src/cli/setup.js', '--vault', $VaultDir, '--state', $StateDir)
+  if ($Clients) { $setupArgs += @('--clients', $Clients) }
+  & node @setupArgs
   if ($LASTEXITCODE -ne 0) { Fail-Install 'CrossMem setup failed.' }
 
   Write-Host '[CrossMem] Running diagnostics (doctor)...' -ForegroundColor Cyan

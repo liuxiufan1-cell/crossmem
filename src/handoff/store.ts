@@ -1,3 +1,5 @@
+import {redactCredentials} from '../memory/store.js';
+import {preview,taskView} from './task-cards.js';
 import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -7,6 +9,7 @@ const CREDENTIAL_RE =
   /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|(?:api[_ -]?key|token|password|secret|密钥|密码|私钥)\s*["']?\s*[:=：]\s*\S+|\bBearer\s+\S+|\b(?:sk-|ghp_|github_pat_|sb_secret_|sb_publishable_|AIza|eyJ[A-Za-z0-9_-]+\.)\S{8,}/i;
 
 export interface ManualHandoffSlot {
+  taskSource?: number;
   active: boolean;
   fromClient: string;
   project: string;
@@ -79,13 +82,13 @@ export function recordAutoCheckpoint(
 ): void {
   const isReply = event === 'stop';
   const rawVal = isReply
-    ? payload?.last_assistant_message
+    ? (payload?.last_assistant_message ?? payload?.lastAssistantMessage ?? payload?.assistantMessage ?? payload?.response)
     : (payload?.lastUserInput ?? payload?.prompt ?? payload?.user_prompt);
   if (typeof rawVal !== 'string' || !rawVal.trim()) return;
   const session = extractSessionId(payload);
   if (!session && isReply) return;
 
-  const excerpt = sanitizeExcerpt(rawVal, isReply ? 1400 : 700);
+  const excerpt = sanitizeExcerpt(rawVal, isReply ? 1400 : rawVal.length);
   if (!excerpt) return;
 
   const db = openAutoDb(autoDbPath(stateDir));
@@ -99,7 +102,7 @@ export function recordAutoCheckpoint(
       ON CONFLICT(project, client, session) DO UPDATE SET
         updated = excluded.updated,
         request = coalesce(excluded.request, checkpoints.request),
-        reply = coalesce(excluded.reply, checkpoints.reply)
+        reply = excluded.reply
     `).run(project, client, session, now, isReply ? null : excerpt, isReply ? excerpt : null);
   } finally {
     db.close();
@@ -139,7 +142,8 @@ export function readAutoCheckpoint(
     }
 
     const context: Record<string, string> = { 来源: String(row.client) };
-    if (row.request) context.上次提问摘录 = String(row.request);
+    if (row.request) context.上次提问摘录 = preview(String(row.request),700);
+    if(row.request && !row.reply) context.状态='本轮尚无回复记录，请核对进度后再继续。';
     if (row.reply) context.上次回复摘录 = String(row.reply);
     if (!context.上次提问摘录 && !context.上次回复摘录) return '';
 
@@ -189,6 +193,9 @@ export function clearAutoCheckpoints(stateDir: string, project: string): void {
   try {
     db.prepare('DELETE FROM checkpoints WHERE project=?').run(project);
     db.prepare('DELETE FROM checkpoint_reads WHERE project=?').run(project);
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='task_focus'").get()){
+      db.prepare('DELETE FROM task_focus WHERE project=?').run(project);
+    }
   } finally {
     db.close();
   }
@@ -203,19 +210,20 @@ function normalizeStore(raw: unknown): ManualHandoffStore {
 
 export async function saveManualHandoff(
   stateDir: string,
-  input: { project: string; cwd?: string; fromClient: string; summary: string; blockers?: string; nextSteps: string }
+  input: { project: string; taskSource?: number; cwd?: string; fromClient: string; summary: string; blockers?: string; nextSteps: string }
 ): Promise<{ slotKey: string; handoff: ManualHandoffSlot }> {
   const file = manualStorePath(stateDir);
   const store = existsSync(file) ? normalizeStore(JSON.parse(readFileSync(file, 'utf8'))) : normalizeStore(null);
   const slotKey = input.cwd ? projectKey(input.cwd) : input.project.trim().toLowerCase();
   const handoff: ManualHandoffSlot = {
+    taskSource:input.taskSource,
     active: true,
     fromClient: input.fromClient,
-    project: input.project,
+    project: redactCredentials(input.project),
     cwd: input.cwd ?? '',
-    summary: input.summary,
-    blockers: input.blockers ?? '',
-    nextSteps: input.nextSteps,
+    summary: redactCredentials(input.summary),
+    blockers: redactCredentials(input.blockers ?? ''),
+    nextSteps: redactCredentials(input.nextSteps),
     createdAt: new Date().toISOString(),
   };
   store.latestKey = slotKey;
@@ -251,6 +259,15 @@ export async function loadManualHandoff(
   const slot = targetKey ? store.byProject[targetKey] : undefined;
   if (!slot) return { active: false, slotKey: '', handoff: null };
 
+  if (slot.taskSource && slot.active) {
+    const task=taskView(stateDir,slot.taskSource);
+    if(task && projectKey(String(task.cwd))===projectKey(slot.cwd) && Number(task.revision)>0){
+      slot.active=Boolean(task.pending);
+      slot.nextSteps=String(task.pending);
+      slot.summary=String(task.evidence);
+      slot.createdAt=String(task.updated);
+    }
+  }
   if (options.ttlMs && Date.now() - Date.parse(slot.createdAt || '') > options.ttlMs) {
     return { active: false, slotKey: targetKey, handoff: slot };
   }

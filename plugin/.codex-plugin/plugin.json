@@ -1,6 +1,6 @@
 {
   "name": "crossmem",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "Local-first cross-client shared memory and personal knowledge plugin for Codex.",
   "author": {
     "name": "Local User"

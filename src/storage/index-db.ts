@@ -78,10 +78,10 @@ function classifySourceType(config: CrossmemConfig, relPath: string): { sourceTy
   return { sourceType: 'other', weight: 0.9 };
 }
 
-function collectVaultDocs(config: CrossmemConfig): DocRecord[] {
+function collectVaultDocs(config: CrossmemConfig, onlyFile?: string): DocRecord[] {
   const vaultRoot = resolve(config.vaultDir);
   if (!existsSync(vaultRoot)) return [];
-  const files = walkMarkdownFiles(vaultRoot);
+  const files = onlyFile ? [onlyFile] : walkMarkdownFiles(vaultRoot);
   const docs: DocRecord[] = [];
 
   for (const fullPath of files) {
@@ -136,6 +136,28 @@ function collectVaultDocs(config: CrossmemConfig): DocRecord[] {
     }
   }
   return docs;
+}
+
+// Stage saves should not rescan the whole vault and conversation snapshot.
+export function indexOutcome(config:CrossmemConfig,fullPath:string) {
+  const [doc]=collectVaultDocs(config,fullPath);
+  if(!doc)throw new Error('Task note could not be indexed.');
+  const file=indexDbPath(config);
+  if(!existsSync(file))buildLocalIndex(config);
+  const db=new DatabaseSync(file);
+  try {
+    db.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE');
+    const prev=db.prepare('SELECT rowid,title,body FROM docs WHERE id=?').get(doc.id);
+    if(prev){
+      db.prepare("INSERT INTO docs_fts(docs_fts,rowid,title,body) VALUES('delete',?,?,?)")
+        .run(prev.rowid,prev.title,prev.body);
+      db.prepare('DELETE FROM docs WHERE id=?').run(doc.id);
+    }
+    const result=db.prepare('INSERT INTO docs (id,title,rel_path,source_type,evidence_status,weight,body,summary) VALUES(?,?,?,?,?,?,?,?)')
+      .run(doc.id,doc.title,doc.relPath,doc.sourceType,doc.evidenceStatus,doc.weight,doc.body,doc.summary);
+    db.prepare('INSERT INTO docs_fts(rowid,title,body) VALUES(?,?,?)').run(result.lastInsertRowid,doc.title,doc.body);
+    db.exec("UPDATE meta SET value=(SELECT count(*) FROM docs) WHERE key='doc_count'; COMMIT");
+  } finally {db.close();}
 }
 
 export function buildLocalIndex(config: CrossmemConfig): BuildIndexResult {
@@ -217,12 +239,13 @@ export function buildLocalIndex(config: CrossmemConfig): BuildIndexResult {
     db.close();
   }
 
-  if (existsSync(dbPath)) {
-    try {
-      unlinkSync(dbPath);
-    } catch {}
+  // A locked destination must never leave search with a missing index.
+  try {
+    renameSync(tmpDb, dbPath);
+  } catch (error) {
+    try { unlinkSync(tmpDb); } catch {}
+    throw error;
   }
-  renameSync(tmpDb, dbPath);
 
   return {
     dbPath,
@@ -258,6 +281,7 @@ export function searchLocalKnowledge(
   const { primary, expanded } = expandSynonyms(baseTerms, config.synonyms);
   const projectName = String(options.projectName || '').trim().toLowerCase();
 
+  const candidateLimit=Math.max(40,Math.min(60,limit));
   const trigramTerms = expanded.filter((t) => t.length >= 3).slice(0, 8);
   const shortTerms = expanded.filter((t) => t.length === 2).slice(0, 8);
 
@@ -275,13 +299,13 @@ export function searchLocalKnowledge(
           JOIN docs d ON d.rowid = docs_fts.rowid
           WHERE docs_fts MATCH ? AND d.evidence_status <> 'archived'
           ORDER BY bm25(docs_fts, 4.0, 1.0)
-          LIMIT 40
-        `).all(ftsQuery);
+          LIMIT ?
+        `).all(ftsQuery,candidateLimit);
         for (const r of rows) candidates.set(String(r.id), r);
       } catch {}
     }
 
-    if (shortTerms.length > 0 && candidates.size < 25) {
+    if (shortTerms.length > 0 && candidates.size < Math.max(25,limit)) {
       const nonGenericPrimary = primary.filter((t) => t.length === 2 && !GENERIC_NOISE_TERMS.has(t.toLowerCase()));
       if (nonGenericPrimary.length >= 2) {
         const andTerms = nonGenericPrimary.slice(0, 3);
@@ -296,8 +320,8 @@ export function searchLocalKnowledge(
           FROM docs
           WHERE evidence_status <> 'archived' AND ${andWhere.join(' AND ')}
           ORDER BY weight DESC
-          LIMIT 25
-        `).all(...andParams);
+          LIMIT ?
+        `).all(...andParams,Math.max(25,limit));
         for (const r of andRows) if (!candidates.has(String(r.id))) candidates.set(String(r.id), r);
       }
 
@@ -308,11 +332,11 @@ export function searchLocalKnowledge(
         FROM docs
         WHERE evidence_status <> 'archived' AND (${titleWhere.join(' OR ')})
         ORDER BY weight DESC
-        LIMIT 30
-      `).all(...titleParams);
+        LIMIT ?
+      `).all(...titleParams,Math.max(30,limit));
       for (const r of titleRows) if (!candidates.has(String(r.id))) candidates.set(String(r.id), r);
 
-      if (candidates.size < 25) {
+      if (candidates.size < Math.max(25,limit)) {
         const bodyWhere = shortTerms.map(() => '(lower(title) LIKE ? OR lower(body) LIKE ?)');
         const bodyParams: string[] = [];
         for (const st of shortTerms) {
@@ -324,8 +348,8 @@ export function searchLocalKnowledge(
           FROM docs
           WHERE evidence_status <> 'archived' AND (${bodyWhere.join(' OR ')})
           ORDER BY weight DESC
-          LIMIT 35
-        `).all(...bodyParams);
+          LIMIT ?
+        `).all(...bodyParams,Math.max(35,limit));
         for (const r of rows) if (!candidates.has(String(r.id))) candidates.set(String(r.id), r);
       }
     }

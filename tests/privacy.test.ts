@@ -3,34 +3,30 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SCAN_ROOTS = [
-  'src',
-  'presets',
-  'plugin.json',
-  '.claude-plugin',
-  '.codex-plugin',
-  'README.md',
+  'src','ui','scripts','tests','docs','presets','plugin','plugin.json','.agents','.claude-plugin',
+  '.codex-plugin','README.md','README.zh-CN.md','README.ja.md','CHANGELOG.md',
+  'install.ps1','install.sh','config.example.json','package.json','model-runtime/package.json',
 ];
 
 const FORBIDDEN_PATTERNS: { label: string; regex: RegExp }[] = [
-  { label: 'personal-windows-user', regex: /15400/ },
-  { label: 'personal-vault-name', regex: /个人知识库/ },
-  { label: 'personal-workspace-name', regex: /codex项目/ },
-  { label: 'personal-supabase-ref', regex: /impfcywzjhujxetwxnzc/ },
-  { label: 'personal-email', regex: /[a-z0-9._%+-]+@(?:gmail\.com|edu\.tca\.ac\.jp)/i },
+  { label: 'absolute-home', regex: /(?:[a-z]:[\\/]+users[\\/]+|\/(?:home|Users)\/)[\w.-]+[\\/]/i },
+  { label: 'personal-supabase-ref', regex: /\b[a-z0-9]{20}\.supabase\.co\b/i },
+  { label: 'personal-email', regex: /[a-z0-9._%+-]+@(?:gmail\.com|qq\.com|outlook\.com|[\w.-]+\.ac\.jp)/i },
+  { label: 'local-drive', regex: /\b[a-z]:[\\/]+(?:[^\x00-\x7f]|codexdata|AppData)/i },
   { label: 'hardcoded-secret-prefix', regex: /\b(?:sk-|ghp_|github_pat_|sb_secret_|sb_publishable_)[A-Za-z0-9_-]{10,}/ },
 ];
 
 function collectFiles(target: string, out: string[] = []): string[] {
   const full = resolve(target);
   if (!existsSync(full)) return out;
-  if (/\.(ts|json|md)$/i.test(full) && !full.includes('node_modules')) {
+  if (/\.(ts|json|md|mjs|sh|ps1|html|css|toml|svg)$/i.test(full) && !full.includes('node_modules')) {
     out.push(full);
     return out;
   }
   for (const entry of readdirSync(full, { withFileTypes: true })) {
     const p = join(full, entry.name);
     if (entry.isDirectory()) collectFiles(p, out);
-    else if (/\.(ts|json|md)$/i.test(entry.name)) out.push(p);
+    else if (/\.(ts|json|md|mjs|sh|ps1|html|css|toml|svg)$/i.test(entry.name)) out.push(p);
   }
   return out;
 }

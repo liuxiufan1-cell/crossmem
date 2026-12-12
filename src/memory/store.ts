@@ -49,7 +49,7 @@ function memoryDbPath(stateDir: string): string {
   return join(stateDir, 'session-memories.db');
 }
 
-function openMemoryDb(stateDir: string): DatabaseSync {
+export function openMemoryDb(stateDir: string): DatabaseSync {
   mkdirSync(stateDir, { recursive: true });
   const db = new DatabaseSync(memoryDbPath(stateDir));
   db.exec(`
@@ -124,8 +124,9 @@ export function normalizeProjectTarget(
   };
 }
 
-function redactCredentials(text: string): string {
+export function redactCredentials(text: string): string {
   return String(text || '')
+    .replace(/-----BEGIN [\w ]*PRIVATE KEY-----[\s\S]*?(?:-----END [\w ]*PRIVATE KEY-----|$)/gi, '[已脱敏]')
     .split(/\r?\n/)
     .map((line) => (CREDENTIAL_RE.test(line) ? '[已脱敏]' : line))
     .join('\n');
@@ -280,7 +281,8 @@ export function saveExplicitMemory(
     createdAt?: string;
     createdEpoch?: number;
     sourceKey?: string;
-  }
+  },
+  transaction?: DatabaseSync
 ): { saved: boolean; id?: number } {
   const cleanTitle = cleanTextForDistill(input.title).slice(0, 100);
   const cleanSummary = cleanTextForDistill(input.summary).slice(0, 420);
@@ -295,7 +297,7 @@ export function saveExplicitMemory(
     .digest('hex')
     .slice(0, 24);
 
-  const db = openMemoryDb(stateDir);
+  const db = transaction ?? openMemoryDb(stateDir);
   try {
     const info = db
       .prepare(
@@ -317,7 +319,7 @@ export function saveExplicitMemory(
       );
     return { saved: Number(info.changes) > 0, id: Number(info.lastInsertRowid) || undefined };
   } finally {
-    db.close();
+    if (!transaction) db.close();
   }
 }
 
@@ -402,7 +404,7 @@ export function searchSessionMemories(
   const terms = extractTerms(clean);
   if (terms.length === 0) return [];
 
-  const limit = Math.min(Math.max(options.limit ?? 3, 1), 20);
+  const limit = Math.min(Math.max(options.limit ?? 3, 1), 60);
   const pKey = String(options.projectKey || '').trim().toLowerCase();
   const pName = String(options.projectName || '').trim().toLowerCase();
   const trigramTerms = terms.filter((t) => t.length >= 3).slice(0, 6);
@@ -422,14 +424,14 @@ export function searchSessionMemories(
              JOIN memories m ON m.id = memories_fts.rowid
              WHERE memories_fts MATCH ?
              ORDER BY bm25(memories_fts, 1.5, 3.0, 2.0, 1.0)
-             LIMIT 30`
+             LIMIT ?`
           )
-          .all(ftsQuery) as Record<string, unknown>[];
+          .all(ftsQuery, Math.max(30,limit)) as Record<string, unknown>[];
         for (const r of rows) candidates.set(Number(r.id), r);
       } catch {}
     }
 
-    if (shortTerms.length > 0 && candidates.size < 20) {
+    if (shortTerms.length > 0 && candidates.size < Math.max(20,limit)) {
       const whereParts = shortTerms.map(() => '(lower(title) LIKE ? OR lower(summary) LIKE ?)');
       const params: string[] = [];
       for (const st of shortTerms) {
@@ -441,9 +443,9 @@ export function searchSessionMemories(
           `SELECT *, 0.6 AS fts_score FROM memories
            WHERE ${whereParts.join(' OR ')}
            ORDER BY created_epoch DESC
-           LIMIT 25`
+           LIMIT ?`
         )
-        .all(...params) as Record<string, unknown>[];
+        .all(...params, Math.max(25,limit)) as Record<string, unknown>[];
       for (const r of rows) {
         const id = Number(r.id);
         if (!candidates.has(id)) candidates.set(id, r);

@@ -1,4 +1,10 @@
 #!/usr/bin/env node
+import type {RecallDetails} from '../search/retrieval-policy.js';
+import {activeModel} from '../search/component.js';
+import {isContinuation,readFocus,saveFocus} from '../handoff/continuation.js';
+import {taskReference} from '../handoff/task-match.js';
+import { findTask, taskContext } from '../handoff/task-context.js';
+import { matchingTasks, preview, checkpoint, taskView, taskStage } from '../handoff/task-cards.js';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -188,7 +194,7 @@ export async function runHook(
       if (handoff.active && handoff.handoff) {
         const h = handoff.handoff;
         notices.push(
-          `[跨端接力棒] 来自 ${h.fromClient}（项目：${h.project}）：\n- 进度：${h.summary}\n- 卡点：${h.blockers || '无'}\n- 下一步：${h.nextSteps}`
+          `[跨端接力棒] 来自 ${h.fromClient}（项目：${h.project}）：\n- 进度：${preview(h.summary)}\n- 卡点：${preview(h.blockers || '无')}\n- 下一步：${preview(h.nextSteps)}`
         );
       } else if (detectProject(cwd)) {
         const auto = readAutoCheckpoint(config.stateDir, projectKey(cwd), client, payload, {
@@ -204,8 +210,11 @@ export async function runHook(
       projectName: projTarget.projectName,
       limit: 4,
       excludeSessionId: sessionId,
+    }).filter(m=>{
+      const task=taskView(config.stateDir,m.id);
+      return !task || taskStage(String(task.pending),String(task.updated))==='active';
     });
-    if (recentMems.length > 0) {
+    if (!config.search.compactRecall && !activeModel(config) && recentMems.length > 0) {
       const lines = recentMems.map((m) => {
         const day = m.createdAt.slice(0, 10);
         return `- [${day} | ${m.client}] **${m.title}**：${m.summary}`;
@@ -248,6 +257,18 @@ export async function runHook(
         requestText = getSessionLastRequest(config.stateDir, projectKey(cwd), client, sessionId);
       }
       if (replyText || requestText) {
+        const next = replyText.match(/(?:^|\n)\s*(?:下一步|待验证|Next step|次の作業)[：:]\s*([^\n]+)/i)?.[1]?.trim();
+        if (next && cwd && detectProject(cwd) && !/^(?:无|なし|none|完了)(?:[。.!！]|$)/i.test(next)) {
+          const focus=readFocus(config.stateDir,client,cwd,sessionId);
+          // Progress on a referenced task belongs to task_progress. A concluding
+          // "next step" line must not fork a new task or overwrite a newer revision.
+          if(!focus && !taskReference(requestText).present && !isContinuation(requestText)){
+            const {source}=checkpoint(config.stateDir,client,cwd,requestText || next,replyText,next);
+            const row=taskView(config.stateDir,source);
+            if(row?.pending)saveFocus(config.stateDir,client,cwd,sessionId,{source,revision:Number(row.revision)});
+            return {};
+          }
+        }
         recordTurnMemory(config.stateDir, {
           cwd,
           projectName: projTarget.projectName,
@@ -287,21 +308,95 @@ export async function runHook(
     } catch {}
   }
 
-  const hits = searchLocalKnowledge(config, query, {
-    limit: 3,
-    projectName: proj?.projectName || '',
-  });
+  // Only hook events with a real session ID can retain an explicit task across turns.
+  const focused=(source?:number,revision?:number)=>{
+    try{
+      saveFocus(config.stateDir,client,cwd,sessionId,
+        source!==undefined&&revision!==undefined?{source,revision}:undefined);
+    }catch{ /* Cursor failure must not discard a valid retrieval. */ }
+  };
+  if(taskReference(query).present||isContinuation(query)){
+    const details:RecallDetails={};
+    const task=await findTask(config,query,client,configPath,details,{cwd,session:sessionId});
+    if(task){
+      focused(Number(task.source),Number(task.revision));
+      return formatHookOutput(client,event,JSON.stringify({...task,record:undefined}));
+    }
+    if(taskReference(query).present)focused();
+    else if(previous&&!details.review&&!readFocus(config.stateDir,client,cwd,sessionId)){
+      return formatHookOutput(client,event,previous);
+    }
+    if(details.review)return formatHookOutput(client,event,JSON.stringify({review:details.review,next:'Verify the task before continuing.'}));
+    return {};
+  }
+  focused();
+  const compact = config.search.compactRecall || Boolean(activeModel(config));
+  if (compact && activeModel(config)) {
+    try {
+    const { semanticRecall } = await import('../search/local-semantic.js');
+    let sourceId: number | undefined;
+    const details:RecallDetails={};
+    let recall = await semanticRecall(config, query, id => { sourceId = id; },undefined,'mixed',details);
+    if(!recall && details.review){
+      return formatHookOutput(client,event,JSON.stringify({review:details.review,next:'Verify via recover_context. Do not execute a candidate.'}));
+    }
+    if (sourceId) {
+      const task = taskContext(config,sourceId,client,configPath);
+      if (task?.pending) {
+        focused(Number(task.source),Number(task.revision));
+        const {record, ...progress}=task;
+        recall=JSON.stringify(progress);
+      }
+    }
+    const context = [previous, recall].filter(Boolean).join('\n');
+    if(context)return formatHookOutput(client,event,context);
+    // No vector hit: try local full-text evidence before asking the Agent to recover.
+    if(!details.inspection)return {};
+    } catch { /* Local component unavailable: retain keyword recall. */ }
+  }
+  const clauses = query.split(/[，,、；;？?]|以及|それから/).map(s => s.trim()).filter(s => s.length >= 2);
+  const expand = compact && clauses.length > 1;
+  const lookup=(q:string,limit:number)=>{
+    try{return searchLocalKnowledge(config,q,{limit,projectName:proj?.projectName||'',allowShortQuery:q!==query});}
+    catch{return [];}
+  };
+  const hits=lookup(query,expand?6:3);
   const recallBlock = hits.length
     ? `[CrossMem 知识召回] 以下条目可能与当前问题相关：\n${hits
         .map((h) => `- 《${h.title}》（${h.relPath} | ${h.evidenceStatus}）：${h.summary}`)
         .join('\n')}`
     : '';
 
-  const memHits = searchSessionMemories(config.stateDir, query, {
-    projectKey: projTarget.projectKey,
-    projectName: projTarget.projectName,
-    limit: 3,
-  });
+  let memHits:ReturnType<typeof searchSessionMemories>=[];
+  try{
+    const {all}=matchingTasks(config.stateDir,query);
+    memHits=searchSessionMemories(config.stateDir,query,{
+      projectKey:projTarget.projectKey,projectName:projTarget.projectName,limit:3,
+    }).filter(r=>!all.has(r.id));
+  }catch{ /* An unavailable memory index must not discard independent notes. */ }
+  if (compact) {
+    // Retrieve extra context only once the user has supplied a topic.
+    const notes = hits.filter(hit => hit.evidenceStatus === 'verified' || hit.score >= hits[0].score * 0.55);
+    if (expand) {
+      const seen = new Set(notes.map(hit => hit.relPath + '\\n' + hit.summary));
+      for (const clause of clauses.slice(0, 4)) {
+        const extra=lookup(clause,3);
+        for (const hit of extra) {
+          const key = hit.relPath + '\\n' + hit.summary;
+          if (hit.evidenceStatus === 'verified' && !seen.has(key)) {
+            notes.push(hit);
+            seen.add(key);
+          }
+        }
+      }
+    }
+    const evidence = notes.map(hit => `[${hit.relPath} | ${hit.evidenceStatus}] ${hit.summary}`);
+    const memories = memHits.filter(hit =>
+      !notes.some(note => note.summary.includes(hit.summary))
+    ).map(hit => `[${hit.projectName} · ${hit.title} · #${hit.id}] ${hit.summary}`);
+    const text = [previous, ...evidence, ...memories].filter(Boolean).join('\n');
+    return text ? formatHookOutput(client, event, text) : {};
+  }
   const memoryBlock = memHits.length
     ? `[CrossMem 历史记忆召回] 以下过往对话精简记忆可能相关：\n${memHits
         .map((m) => `- [${m.createdAt.slice(0, 10)} | ${m.client} | ${m.projectName}] **${m.title}**：${m.summary}`)

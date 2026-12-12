@@ -1,5 +1,15 @@
+import {findTask} from '../handoff/task-context.js';
+import type {RecallDetails} from '../search/retrieval-policy.js';
+import {dashboard} from './dashboard.js';
+import {readVaultNote} from '../storage/vault.js';
+import {redactCredentials} from '../memory/store.js';
+import {activateClients} from '../cli/client-config.js';
+import {homedir} from 'node:os';
+import { componentStatus, componentAction } from '../search/component.js';
+import { retryNotes,saveOutcome,outcomePath } from '../handoff/outcome.js';
+import { cardPage, history, taskView, stages, type Stage } from '../handoff/task-cards.js';
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { runDoctor as runCliDoctor, runSetup, type ClientName } from '../cli/setup.js';
 import { loadConfig, resolveConfigPath } from '../config/loader.js';
 import { crossmemConfigSchema, type CrossmemConfig } from '../config/schema.js';
@@ -19,6 +29,8 @@ import {
 } from '../updater/service.js';
 
 export type UiActionName =
+  | 'modelStatus' | 'modelInstall' | 'modelPause' | 'modelRemove'
+  | 'taskLookup' | 'dashboard' | 'outcomeText' | 'cardPage' | 'cardEvents' | 'saveOutcome'
   | 'getState'
   | 'saveConfig'
   | 'saveSecret'
@@ -37,6 +49,9 @@ export interface UiActionContext {
 }
 
 export interface UiStateResponse {
+  model: ReturnType<typeof componentStatus>;
+  taskCards: ReturnType<typeof cardPage>['cards'];
+  taskCounts: ReturnType<typeof cardPage>['counts'];
   version: string;
   configPath: string;
   configExists: boolean;
@@ -92,12 +107,14 @@ async function getUiState(ctx: UiActionContext): Promise<UiStateResponse> {
   ]);
 
   const doctor = runCliDoctor({
+    configPath,
     repoDir: ctx.repoDir,
     homeDir: ctx.homeDir,
     vaultDir: config.vaultDir,
     stateDir: config.stateDir,
   });
 
+  const initial=cardPage(config.stateDir,'active');
   const currentVersion = readPackageVersion(ctx.repoDir);
   const cachedUpdate = readUpdateState(config.stateDir);
   const gitInfo = inspectGitRepo(ctx.repoDir ?? '');
@@ -106,6 +123,9 @@ async function getUiState(ctx: UiActionContext): Promise<UiStateResponse> {
   );
 
   return {
+    model: componentStatus(config.stateDir),
+    taskCards: initial.cards,
+    taskCounts: initial.counts,
     version: currentVersion,
     configPath,
     configExists,
@@ -147,6 +167,67 @@ export async function handleUiAction(
   const configPath = resolve(ctx.configPath ?? resolveConfigPath());
 
   switch (action) {
+    case 'taskLookup': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      const query=String(payload.query??'').trim();
+      if(!query||query.length>1600)throw new Error('Invalid query length');
+      const details:RecallDetails={};
+      const task=await findTask(config,query,'settings',configPath,details);
+      const candidates=task?[{source:task.source,revision:task.revision,project:basename(String(task.cwd)),
+        title:task.title,pending:task.pending}]:details.review?.candidates??[];
+      return {ok:true,status:task?'matched':candidates.length?'review':'empty',
+        candidates,degraded:!!details.degraded,reason:details.review?.reason};
+    }
+    case 'dashboard': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      return {ok:true,...await dashboard(config,Number(payload.days??30),String(payload.project??''))};
+    }
+    case 'outcomeText': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      const source=Number(payload.source),revision=Number(payload.revision);
+      const card=taskView(config.stateDir,source);
+      const event=history(config.stateDir,source).find(e=>e.revision===revision);
+      if(!card||!event)throw new Error('Unknown task revision');
+      const path=outcomePath(config,String(card.card),event.pending?revision:undefined);
+      const note=await readVaultNote(config,path);
+      if(note.meta.task_card!==card.card||Number(note.meta.task_revision)!==revision)throw new Error('Note identity mismatch');
+      return {ok:true,path,content:redactCredentials(note.doc.content),status:note.evidenceStatus};
+    }
+    case 'cardPage': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      const stage=String(payload.stage??'active') as Stage;
+      if(!stages.includes(stage))throw new Error('Invalid task filter');
+      const page=cardPage(config.stateDir,stage,Math.max(0,Math.floor(Number(payload.offset)||0)),10,String(payload.query??'').slice(0,160));
+      for(const card of page.cards){
+        const path=outcomePath(config,card.card,card.pending ? card.revision : undefined);
+        if(existsSync(join(config.vaultDir,path)))card.note=path;
+      }
+      return {ok:true,...page};
+    }
+    case 'cardEvents':
+    case 'saveOutcome': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      const source=Number(payload.source);
+      if(!Number.isSafeInteger(source)||source<1)throw new Error('Invalid task source');
+      if(action==='cardEvents'){
+        const task=taskView(config.stateDir,source,true);
+        const events=history(config.stateDir,source).map(e=>{
+          const path=outcomePath(config,String(task?.card),e.pending?Number(e.revision):undefined);
+          return {...e,note:existsSync(join(config.vaultDir,path))?path:undefined};
+        });
+        return {ok:true,title:task?.title,events};
+      }
+      if(payload.retry){
+        const remaining=await retryNotes(config,source);
+        if(remaining.length)throw new Error('Task note pending: '+remaining.join(', '));
+        return {ok:true};
+      }
+      return {ok:true,note:await saveOutcome(config,source)};
+    }
+    case 'modelStatus': case 'modelInstall': case 'modelPause': case 'modelRemove': {
+      const {config} = readCurrentConfig(ctx.configPath);
+      return {ok:true,model:await componentAction(config,action,payload.tier)};
+    }
     case 'getState': {
       const state = await getUiState(ctx);
       return { ok: true, ...state };
@@ -194,6 +275,11 @@ export async function handleUiAction(
           : {}),
       };
 
+      if(payload.search&&typeof payload.search==='object'){
+        const {defaultLimit,maxCharsPerItem,compactRecall}=payload.search as Record<string,unknown>;
+        mergedInput.search={...current.search,defaultLimit:Number(defaultLimit),maxCharsPerItem:Number(maxCharsPerItem),
+          compactRecall:typeof compactRecall==='boolean'?compactRecall:current.search.compactRecall};
+      }
       const validated = crossmemConfigSchema.parse(mergedInput);
       mkdirSync(dirname(configPath), { recursive: true });
       mkdirSync(validated.stateDir, { recursive: true });
@@ -323,12 +409,13 @@ export async function handleUiAction(
       const { config } = readCurrentConfig(ctx.configPath);
       const rawClients = Array.isArray(payload.clients) ? payload.clients : [];
       const clients = rawClients.filter(
-        (c): c is ClientName => c === 'antigravity' || c === 'claude' || c === 'codex'
+        (c): c is ClientName => c === 'antigravity' || c === 'claude' || c === 'codex' || c === 'hermes'
       );
       if (!clients.length) {
         throw new Error('Select at least one client to configure');
       }
       const res = runSetup({
+        configPath,
         repoDir: ctx.repoDir,
         homeDir: ctx.homeDir,
         vaultDir: config.vaultDir,
@@ -337,11 +424,14 @@ export async function handleUiAction(
         forceConfig: false,
       });
       const nextState = await getUiState(ctx);
+      const pending=activateClients(res.repoDir,ctx.homeDir??homedir(),res.installedClients);
+      const failed=clients.filter(client=>!nextState.doctor.checks.some(c=>c.name.toLowerCase().startsWith(client)&&c.status==='PASS'));
       return {
-        ok: res.ok,
+        ok: res.ok && !failed.length,
+        pending,
         installedClients: res.installedClients,
         backups: res.backups,
-        message: `Applied plugin configuration for: ${res.installedClients.join(', ')}`,
+        message: failed.length ? 'Check client configuration: '+failed.join(', ') : `Applied plugin configuration for: ${res.installedClients.join(', ')}`,
         ...nextState,
       };
     }
@@ -349,6 +439,7 @@ export async function handleUiAction(
     case 'runDoctor': {
       const { config } = readCurrentConfig(ctx.configPath);
       const doctor = runCliDoctor({
+    configPath,
         repoDir: ctx.repoDir,
         homeDir: ctx.homeDir,
         vaultDir: config.vaultDir,

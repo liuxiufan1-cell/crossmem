@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] - 2026-12-12
+
+- Add versioned task cards, revision checks, read-only task lookup, scoped short follow-ups, dormant and archived views, and retryable unverified outcome notes.
+- Add optional local retrieval on Windows x64 with MiniLM, E5 Base, BGE-M3 and two compatibility models. Match explicit project constraints, review uncertain candidates and recover local evidence when inference is unavailable.
+- Add the trilingual dashboard, first-run guide, timeline, estimated context savings, model progress and localized recovery actions.
+- Preserve old task checkpoints and model directories. Reject invalid client selections and require Node.js 22.16+ on the 22.x line or Node.js 24+.
+- Add localized quick starts in 28 more locales alongside the English, Simplified Chinese and Japanese manuals.
+- See the [English, Simplified Chinese and Japanese release notes](docs/RELEASE-v0.4.0.md) for upgrade steps, validation scope and limitations.
+
 ## [0.3.4] - 2026-12-11
 
 - Manual updates check for incoming changes first. When an update is available, local edits and untracked files are saved in a recoverable Git backup before a fast-forward upgrade.

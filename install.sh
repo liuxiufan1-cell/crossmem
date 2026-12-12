@@ -12,15 +12,15 @@ fail() {
   exit 1
 }
 
-echo "[CrossMem] Checking prerequisites (Git & Node.js >= 22.5.0)..."
+echo "[CrossMem] Checking prerequisites (Git & Node.js 22.16+ (22.x) or >=24.0.0)..."
 command -v git >/dev/null 2>&1 || fail "Git is not installed. Install from https://git-scm.com/"
-command -v node >/dev/null 2>&1 || fail "Node.js >= 22.5.0 is required. Install from https://nodejs.org/"
+command -v node >/dev/null 2>&1 || fail "Node.js 22.16+ (22.x) or >=24.0.0 is required. Install from https://nodejs.org/"
 
 NODE_VER="$(node -v | sed 's/^[vV]//')"
 MAJOR="$(echo "$NODE_VER" | cut -d. -f1)"
 MINOR="$(echo "$NODE_VER" | cut -d. -f2)"
-if [ "$MAJOR" -lt 22 ] || { [ "$MAJOR" -eq 22 ] && [ "$MINOR" -lt 5 ]; }; then
-  fail "Node.js >= 22.5.0 is required (found v$NODE_VER). Upgrade at https://nodejs.org/"
+if [ "$MAJOR" -lt 22 ] || [ "$MAJOR" -eq 23 ] || { [ "$MAJOR" -eq 22 ] && [ "$MINOR" -lt 16 ]; }; then
+  fail "Node.js 22.16+ (22.x) or >=24.0.0 is required (found v$NODE_VER). Upgrade at https://nodejs.org/"
 fi
 echo "[CrossMem] Found Git & Node.js v$NODE_VER"
 
