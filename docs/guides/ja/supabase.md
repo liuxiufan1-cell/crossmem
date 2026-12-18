@@ -2,7 +2,7 @@
 
 # Supabase
 
-**CrossMem v0.4.0**　·　外部連携（任意）　·　[公式ドキュメント](https://supabase.com/docs/guides/database/overview) · [管理画面](https://supabase.com/dashboard) · [技術資料](https://supabase.com/docs/guides/database/functions)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　外部連携（任意）　·　[公式ドキュメント](https://supabase.com/docs/guides/database/overview) · [管理画面](https://supabase.com/dashboard) · [技術資料](https://supabase.com/docs/guides/database/functions)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 必要に応じてナレッジカードを検索し、1 件ずつ同期します。最初はローカルのみでも使えます。
 
-> **対応するゲートウェイが必要です。** Supabase のプロジェクト作成後、管理者が互換の `pks_gateway` を用意します。v0.4.0 に初期化 SQL は付属しません。未導入なら無効のままでローカルのノートとタスクを使えます。
+> **対応するゲートウェイが必要です。** Supabase のプロジェクト作成後、管理者が互換の `pks_gateway` を用意します。v0.4.1 に初期化 SQL は付属しません。未導入なら無効のままでローカルのノートとタスクを使えます。
 
 ## 設定手順
 

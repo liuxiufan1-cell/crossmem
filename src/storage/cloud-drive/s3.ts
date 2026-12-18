@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { SecretStore } from '../../config/secrets.js';
+import {requireS3Credentials} from '../../config/s3-credentials.js';
 import { atomicWrite, fileSha256, sha256 } from '../fs-utils.js';
 import { assertSafeArchiveFile } from './guard.js';
 import type {
@@ -18,11 +19,6 @@ export interface S3Options {
   secretName: string;
 }
 
-interface S3Credentials {
-  accessKeyId: string;
-  secretAccessKey: string;
-}
-
 function hmac(key: Buffer | string, data: string): Buffer {
   return createHmac('sha256', key).update(data, 'utf8').digest();
 }
@@ -35,16 +31,12 @@ export class S3Provider implements CloudDriveProvider {
     private readonly secrets: SecretStore
   ) {}
 
-  private async getCredentials(): Promise<S3Credentials> {
+  private async getCredentials() {
     const raw = await this.secrets.get(this.opts.secretName, 'CROSSMEM_S3_SECRET');
     if (!raw) {
       throw new Error(`Missing S3 credentials in secret "${this.opts.secretName}"`);
     }
-    const parsed = JSON.parse(raw) as Partial<S3Credentials>;
-    if (!parsed.accessKeyId || !parsed.secretAccessKey) {
-      throw new Error('S3 secret must be JSON with accessKeyId and secretAccessKey');
-    }
-    return { accessKeyId: parsed.accessKeyId, secretAccessKey: parsed.secretAccessKey };
+    return requireS3Credentials(raw);
   }
 
   private cleanPrefix(): string {

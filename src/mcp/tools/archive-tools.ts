@@ -194,7 +194,7 @@ export function registerArchiveTools(
             ...(syncRes.canonicalKey ? { canonical_key: syncRes.canonicalKey } : {}),
             last_synced_at: new Date().toISOString(),
           },
-        });
+        }, note.raw);
 
         return textResult({ status: 'ok', path: note.relPath, id: note.id, ...syncRes });
       } catch (err) {

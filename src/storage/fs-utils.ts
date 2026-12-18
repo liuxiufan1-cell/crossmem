@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { lstat, mkdir, open, rename, stat, unlink } from 'node:fs/promises';
+import { createReadStream, readFileSync, statSync, unlinkSync } from 'node:fs';
+import { link, lstat, mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
 import { dirname, join } from 'node:path';
 
 export function sha256(value: string | Buffer): string {
@@ -48,75 +49,107 @@ export async function exists(targetPath: string): Promise<boolean> {
   }
 }
 
-export async function atomicWrite(targetPath: string, data: string | Uint8Array): Promise<void> {
+// Publish only complete, flushed files. Exclusive restores must never replace
+// an existing destination, even if it appeared while the data was staged.
+export async function atomicWrite(targetPath: string, data: string | Uint8Array, exclusive = false): Promise<void> {
   await mkdir(dirname(targetPath), { recursive: true });
   const tempPath = `${targetPath}.${randomUUID()}.tmp`;
   const handle = await open(tempPath, 'wx', 0o600);
+  let renamed = false;
   try {
-    await handle.writeFile(data);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-
-  let lastErr: unknown;
-  for (const delayMs of [0, 30, 80, 150]) {
-    if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
     try {
-      await rename(tempPath, targetPath);
-      return;
-    } catch (err) {
-      lastErr = err;
-      const code = (err as NodeJS.ErrnoException)?.code;
-      if (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES') break;
+      await handle.writeFile(data);
+      await handle.sync();
+    } finally {
+      await handle.close();
     }
+    if (exclusive) return await link(tempPath, targetPath);
+    for (const delay of [0, 30, 80, 150]) {
+      if (delay) await new Promise(r => setTimeout(r, delay));
+      try {
+        await rename(tempPath, targetPath);
+        renamed = true;
+        return;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code;
+        if (delay === 150 || !['EPERM','EBUSY','EACCES'].includes(code ?? '')) throw err;
+      }
+    }
+  } finally {
+    if (!renamed) await unlink(tempPath).catch(() => {});
   }
-  await unlink(tempPath).catch(() => {});
-  throw lastErr;
+}
+
+// All participants in this short critical section are synchronous. SQLite
+// holds the OS lock even when the protected index file itself is replaced.
+export function withSyncLock<T>(path: string, fn: () => T): T {
+  const guard = new DatabaseSync(path);
+  try {
+    guard.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE');
+    return fn();
+  } finally {
+    guard.close();
+  }
+}
+
+function abandoned(path: string, owner: string) {
+  let pid;
+  try { pid = JSON.parse(owner)?.pid; } catch { /* interrupted lock creation */ }
+  if (!Number.isSafeInteger(pid) || pid <= 0) return Date.now() - statSync(path).mtimeMs > 300000;
+  try { process.kill(pid,0); return false; }
+  catch (err) { return (err as NodeJS.ErrnoException).code === 'ESRCH'; }
+}
+
+function reclaimLock(path: string, observed: string) {
+  if (!abandoned(path,observed)) return;
+  // Recheck under an OS lock: two waiters may have observed the same dead owner.
+  withSyncLock(path+'.recovery.db', () => {
+    if (readFileSync(path,'utf8') === observed && abandoned(path,observed)) unlinkSync(path);
+  });
 }
 
 export async function withLock<T>(stateDir: string, fn: () => Promise<T>, lockName = 'pipeline.lock'): Promise<T> {
   await mkdir(stateDir, { recursive: true });
-  const lockPath = join(stateDir, lockName);
-  const maxStaleMs = 5 * 60 * 1000;
-
+  const path = join(stateDir, lockName);
+  const owner = JSON.stringify({pid:process.pid,at:Date.now(),id:randomUUID()});
   for (let attempt = 0; attempt < 40; attempt++) {
+    let handle;
     try {
-      const handle = await open(lockPath, 'wx', 0o600);
-      await handle.writeFile(JSON.stringify({ pid: process.pid, at: Date.now() }), 'utf8');
-      await handle.close();
-      try {
-        return await fn();
-      } finally {
-        await unlink(lockPath).catch(() => {});
-      }
+      handle = await open(path,'wx',0o600);
     } catch (err) {
-      if ((err as NodeJS.ErrnoException)?.code !== 'EEXIST') throw err;
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
       try {
-        const st = await stat(lockPath);
-        if (Date.now() - st.mtimeMs > maxStaleMs) {
-          await unlink(lockPath).catch(() => {});
-          continue;
-        }
-      } catch {
-        continue;
+        reclaimLock(path, await readFile(path,'utf8'));
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        throw e;
       }
-      await new Promise((r) => setTimeout(r, 100));
+      await new Promise(r => setTimeout(r, 100));
+      continue;
+    }
+    try {
+      try { await handle.writeFile(owner,'utf8'); } finally { await handle.close(); }
+    } catch (error) {
+      await unlink(path).catch(() => {});
+      throw error;
+    }
+    // Once acquired, propagate the callback's own error without retrying it.
+    try {
+      return await fn();
+    } finally {
+      if (await readFile(path,'utf8').catch(() => null) === owner) await unlink(path).catch(() => {});
     }
   }
   throw new Error('Timed out waiting for pipeline lock');
 }
 
 export async function backupPreimage(preimagesDir: string, raw: string): Promise<string> {
-  await mkdir(preimagesDir, { recursive: true });
   const hash = sha256(raw);
   const preimagePath = join(preimagesDir, `${hash}.md`);
   if (!(await exists(preimagePath))) {
-    try {
-      await atomicWrite(preimagePath, raw);
-    } catch (err) {
-      if (!(await exists(preimagePath))) throw err;
-    }
+    try { await atomicWrite(preimagePath, raw, true); }
+    catch (err) { if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err; }
   }
+  if (await fileSha256(preimagePath) !== hash) throw new Error('Preimage verification failed');
   return preimagePath;
 }

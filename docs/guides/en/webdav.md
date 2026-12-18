@@ -2,7 +2,7 @@
 
 # WebDAV
 
-**CrossMem v0.4.0**　·　Optional integrations　·　[RFC 4918](https://www.rfc-editor.org/rfc/rfc4918)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　Optional integrations　·　[RFC 4918](https://www.rfc-editor.org/rfc/rfc4918)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |

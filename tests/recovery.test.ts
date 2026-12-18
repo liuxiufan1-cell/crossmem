@@ -1,4 +1,4 @@
-import {afterEach,describe,expect,it} from 'vitest';
+import {afterEach,describe,expect,it,vi} from 'vitest';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
@@ -14,8 +14,11 @@ import {createSecretStore} from '../src/config/secrets.js';
 import {createCloudAdapter} from '../src/storage/cloud.js';
 import {checkpoint,recordWork,taskView,history} from '../src/handoff/task-cards.js';
 import {buildLocalIndex,indexDbPath} from '../src/storage/index-db.js';
+import * as index from '../src/storage/index-db.js';
 import {defaultSnapshotPath,writeSnapshotTurns} from '../src/storage/snapshot.js';
 import {saveExplicitMemory} from '../src/memory/store.js';
+import {runHook} from '../src/hooks/runner.js';
+import {clearAutoCheckpoints,projectKey} from '../src/handoff/store.js';
 
 const cleanups:(()=>Promise<void>)[]=[];
 afterEach(async()=>{for(const fn of cleanups.splice(0))await fn();});
@@ -42,6 +45,123 @@ async function setup(broken=false){
   return {root,stateDir,vaultDir,cwd,config,call};
 }
 describe('Local-first recovery and evidence review',()=>{
+  it('runs the full query once when history already requires a wider search',async()=>{
+    const {config,vaultDir,call}=await setup();
+    writeFileSync(join(vaultDir,'west.md'),'# 西窗管理\n\n西窗管理历史记录');
+    buildLocalIndex(config);
+    const lookup=vi.spyOn(index,'searchLocalKnowledge');
+    try{
+      const result=await call('search_knowledge',{query:'西窗管理历史'});
+      expect(result.items[0].relPath).toBe('west.md');
+      expect(lookup).toHaveBeenCalledTimes(1);
+    }finally{lookup.mockRestore();}
+  });
+  it('reuses only a matching task preview after resolving the current query again',async()=>{
+    const {cwd,stateDir,config,call}=await setup();
+    const {source}=checkpoint(stateDir,'codex',cwd,'核验字体','中文界面通过'.repeat(28),'再测日语');
+    const query='#'+source;
+    const hook=await runHook('codex','user-prompt',{cwd,session_id:'font',prompt:query},config);
+    const shown=JSON.parse((hook.hookSpecificOutput as {additionalContext:string}).additionalContext);
+    expect(shown.known).toBeTruthy();
+    const args={query,cwd,known:shown.known};
+    const receipt=await call('task_resume',args);
+    expect(receipt.task).toMatchObject({source,cwd,revision:0,unchanged:true,plan:{blockedBy:[]}});
+    expect(receipt.task.evidence).toBeUndefined();
+    expect((await call('task_resume',{query,cwd})).task.evidence).toEqual(shown.evidence);
+    expect((await call('task_resume',{...args,query:'创建子任务 '+query})).task).toBeNull();
+    expect((await call('task_resume',{...args,query:'#99999'})).task).toBeNull();
+    recordWork(stateDir,'codex',cwd,source,0,'日语验证成功','检查英语');
+    expect((await call('task_resume',args)).task).toMatchObject({revision:1,pending:'检查英语',evidence:'日语验证成功'});
+    recordWork(stateDir,'codex',cwd,source,1,'英语通过','');
+    expect((await call('task_resume',args)).task).toBeNull();
+  });
+  it('reuses only an identical recent long knowledge block within one project, client and session',async()=>{
+    const {cwd,config,vaultDir}=await setup();
+    const index=(label:string)=>{
+      writeFileSync(join(vaultDir,'west.md'),'# 西窗管理\n\n'+label+'。高温关闭西窗，离场登记。'.repeat(30));
+      buildLocalIndex(config);
+    };
+    index('首次登记');
+    async function lookup(session_id:string,client='codex',dir=cwd){
+      const output=await runHook(client,'user-prompt',{cwd:dir,session_id,prompt:'西窗管理'},config);
+      return (output.hookSpecificOutput as {additionalContext:string}).additionalContext;
+    }
+    const first=await lookup('one');
+    expect(first).toContain('首次登记');
+    expect(await lookup('one')).toContain('search_knowledge');
+    expect(await lookup('two')).toBe(first);
+    expect(await lookup('one','claude-code')).toContain('首次登记');
+    expect(await lookup('one','codex',vaultDir)).toContain('首次登记');
+    expect(await lookup('')).toBe(first);
+    expect(await lookup('')).toBe(first);
+    const now=Date.now();
+    const clock=vi.spyOn(Date,'now').mockReturnValue(now+301000);
+    try{expect(await lookup('one')).toBe(first);}finally{clock.mockRestore();}
+    expect(await lookup('two')).toBe(first);
+    expect(await lookup('two')).toContain('search_knowledge');
+    index('新版登记');
+    expect(await lookup('two')).toContain('新版登记');
+    await runHook('codex','session-start',{cwd,session_id:'two'},config);
+    expect(await lookup('two')).toContain('新版登记');
+    clearAutoCheckpoints(config.stateDir,projectKey(cwd));
+    expect(await lookup('two')).toContain('新版登记');
+  });
+  it('returns compact progress receipts without erasing unchanged work and counts only writing tools',async()=>{
+    const prior=process.env.CROSSMEM_CLIENT;
+    process.env.CROSSMEM_CLIENT='codex';
+    try{
+      const {cwd,call,stateDir,config}=await setup();
+      const {dashboard}=await import('../src/ui/dashboard.js');
+      const created=await call('handoff_save',{project:'Fern',cwd,summary:'已确定目标',next_steps:'核验数据'});
+      const source=created.task.source;
+      expect(created.handoff).toBeUndefined();
+      const receipt=await call('task_progress',{cwd,source,revision:0,evidence:'确认本地文件已保存'});
+      expect(receipt).toEqual({ok:true,revision:1});
+      expect(taskView(stateDir,source)?.pending).toBe('核验数据');
+      await expect(call('task_progress',{cwd,source,revision:0,evidence:'冲突'})).rejects.toThrow(/changed/);
+      const full=await call('task_progress',{cwd,source,revision:1,evidence:'确认完成',pending:'',detail:true});
+      expect(full.note).toBeTruthy();
+      const today=(await dashboard(config,7,cwd)).usage.at(-1)!;
+      expect(today).toMatchObject({local:0,agent:3});
+      expect(today.saved).toBeGreaterThan(0);
+      expect(today.received).toBeGreaterThan(0);
+      expect(today.history).toBeGreaterThan(0);
+      expect((await dashboard(config,7,stateDir)).usage.at(-1)?.agent).toBe(0);
+    }finally{
+      if(prior===undefined)delete process.env.CROSSMEM_CLIENT;else process.env.CROSSMEM_CLIENT=prior;
+    }
+  });
+  it('creates a linked subtask, checks blockers and revises its plan over MCP',async()=>{
+    const prior=process.env.CROSSMEM_CLIENT;
+    process.env.CROSSMEM_CLIENT='codex';
+    try{
+      const {cwd,call}=await setup();
+      const first=await call('handoff_save',{project:'Fern',cwd,summary:'已准备',next_steps:'核验模型'});
+      const parent=first.task.source;
+      const args={project:'Fern',cwd,summary:'离线加载',next_steps:'验证缓存',plan:{parent,priority:'high'},separate:true};
+      const child=(await call('handoff_save',args)).task.source;
+      const blocked=await call('task_resume',{query:'#'+parent,cwd});
+      expect(blocked.task.plan.blockedBy).toEqual([child]);
+      expect(blocked.task.known).toBeTruthy();
+      const repeated=await call('task_resume',{query:'#'+parent,cwd,known:blocked.task.known});
+      expect(repeated.task.plan.blockedBy).toEqual([child]);
+      expect(repeated.next).toMatch(/prerequisites/);
+      expect((await call('task_resume',{query:'创建子任务 #'+parent,cwd})).intent).toBe('related');
+      await expect(call('task_progress',{source:parent,cwd,revision:0,evidence:'结束',pending:''})).rejects.toThrow(/Unfinished/);
+      const change={source:child,cwd,revision:0,reason:'用户调整顺序',plan:{priority:'low'}};
+      await call('task_edit',change);
+      await expect(call('task_edit',change)).rejects.toThrow(/changed/);
+      const event=await call('task_history',{source:child});
+      expect(event.plan).toMatchObject({parent,priority:'low'});
+      expect(event.reason).toBe(change.reason);
+      await call('task_progress',{source:child,cwd,revision:1,evidence:'已验证',pending:''});
+      const released=await call('task_resume',{query:'#'+parent,known:blocked.task.known});
+      expect(released.task.plan.blockedBy).toEqual([]);
+      expect(released.task.evidence).toBeTruthy();
+    }finally{
+      if(prior===undefined)delete process.env.CROSSMEM_CLIENT;else process.env.CROSSMEM_CLIENT=prior;
+    }
+  });
   it('recovers text beyond the preview in a superseded revision with the matching offset',async()=>{
     const {cwd,stateDir,call}=await setup();
     const {source}=checkpoint(stateDir,'codex',cwd,'展示系统','长'.repeat(1200)+'KITECOBALT','准备测试');

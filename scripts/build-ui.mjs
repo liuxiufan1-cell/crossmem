@@ -425,6 +425,8 @@ const html = `<!doctype html>
         <a href="#sec-overview">${icon.pulse}<span data-d="overview"></span></a>
         <a href="#sec-chain">${icon.index}<span data-d="chain"></span></a>
         <a href="#sec-tasks">${icon.vault}<span data-i18n="navTasks"></span></a>
+        <a href="#sec-lessons">${icon.index}<span id="lessonsNav">知识沉淀</span></a>
+        <a href="#sec-identities">${icon.index}<span id="identityNav">标识与去重</span></a>
         <small data-d="setup"></small>
         <a href="#sec-quick">${icon.plug}<span data-d="quick"></span></a>
         <a href="#sec-search">${icon.archive}<span data-d="models"></span></a>
@@ -451,6 +453,8 @@ const html = `<!doctype html>
           <div><p id="modelDetails"></p><details><summary data-local="18"></summary><code id="modelPath"></code></details></div>
           <div><button id="jumpClients" type="button" data-local="23"></button></div>
         </section>
+        <section id="sec-identities" class="box" hidden></section>
+        <section id="sec-lessons" class="box" hidden></section>
         <section id="sec-tasks" class="card">
           <div class="card-head"><div class="card-title"><h2 data-i18n="navTasks">任务卡</h2></div><button type="button" id="refreshTasks" data-i18n="refreshTasks">刷新进度</button></div>
           <div class="lookupPanel">
@@ -469,8 +473,10 @@ const html = `<!doctype html>
               <button type="button" id="tasks-completed">已完成</button>
               <button type="button" id="tasks-archived">归档</button>
             </div>
+            <button type="button" id="taskCreate" class="primary">新建任务</button>
             <input type="search" id="taskSearch" maxlength="160" />
           </div>
+          <div id="taskComposer"></div>
           <div id="taskCards" class="task-cards" aria-live="polite"></div>
           <div class="card-buttons" id="cardPager" hidden><button type="button" id="cardPrev"></button><span id="cardPageNumber"></span><button type="button" id="cardNext"></button></div>
           <p id="taskPolicy"></p>
@@ -602,9 +608,9 @@ const html = `<!doctype html>
               <label>Region<input id="s3Region" type="text" /></label>
               <label>Bucket<input id="s3Bucket" type="text" /></label>
               <label>Prefix<input id="s3Prefix" type="text" /></label>
-              <label><span data-i18n="lblS3Secret">密钥对</span> <span class="hint" data-i18n="hintS3Secret">格式 accessKeyId:secretAccessKey</span>
+              <label><span data-i18n="lblS3Secret">密钥对</span> <span class="hint" data-i18n="hintS3Secret">请填写 JSON，accessKeyId 和 secretAccessKey 均不能为空。</span>
                 <div class="secret-row">
-                  <input id="s3SecretValue" type="password" placeholder="accessKeyId:secretAccessKey" autocomplete="off" />
+                  <input id="s3SecretValue" type="password" placeholder='{"accessKeyId":"","secretAccessKey":""}' autocomplete="off" />
                   <button id="btnSaveS3Secret" type="button">${icon.lock}<span data-i18n="btnEncryptSave">加密保存</span></button>
                 </div>
                 <span id="badgeS3Secret" class="badge" data-i18n="unknown">未知</span>
@@ -647,7 +653,7 @@ const html = `<!doctype html>
           </div>
           <div class="card-body">
             <div class="row">
-              <span id="badgeVersion" class="badge">v0.4.0</span>
+              <span id="badgeVersion" class="badge">v0.4.1</span>
               <span id="badgeUpdateState" class="badge" data-i18n="checking">检测中</span>
               <a id="updateReleaseLink" href="#" target="_blank" rel="noopener noreferrer" style="display:none; font-size:12px; color:var(--accent-2); text-decoration:none; font-weight:600;" data-i18n="linkReleaseNotes">查看更新说明</a>
             </div>

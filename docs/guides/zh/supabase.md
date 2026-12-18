@@ -2,7 +2,7 @@
 
 # Supabase
 
-**CrossMem v0.4.0**　·　可选集成　·　[官方文档](https://supabase.com/docs/guides/database/overview) · [控制台](https://supabase.com/dashboard) · [技术参考](https://supabase.com/docs/guides/database/functions)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　可选集成　·　[官方文档](https://supabase.com/docs/guides/database/overview) · [控制台](https://supabase.com/dashboard) · [技术参考](https://supabase.com/docs/guides/database/functions)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 按需检索和同步单张知识卡。首次使用可以先保留本地模式。
 
-> **需要已有的兼容网关。** 新建 Supabase 项目后，还需要由项目维护者部署兼容的 `pks_gateway`。v0.4.0 没有附带数据库初始化 SQL。没有网关时保持关闭，笔记和任务卡仍可在本机使用。
+> **需要已有的兼容网关。** 新建 Supabase 项目后，还需要由项目维护者部署兼容的 `pks_gateway`。v0.4.1 没有附带数据库初始化 SQL。没有网关时保持关闭，笔记和任务卡仍可在本机使用。
 
 ## 跟着设置
 

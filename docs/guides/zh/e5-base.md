@@ -2,7 +2,7 @@
 
 # E5 Base
 
-**CrossMem v0.4.0**　·　本地检索模型　·　[ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [原始模型](https://huggingface.co/intfloat/multilingual-e5-base)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　本地检索模型　·　[ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [原始模型](https://huggingface.co/intfloat/multilingual-e5-base)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 适合用中文查询日语或英语笔记。可以把同一问题拆成两部分查找。
 
-> v0.4.0 的一键增强检索适用于 Windows x64 CPU，无需独立显卡。macOS 和 Linux 可用基础检索。
+> v0.4.1 的一键增强检索适用于 Windows x64 CPU，无需独立显卡。macOS 和 Linux 可用基础检索。
 
 | 模型 | 模型文件 | 建议内存 | 建议空闲磁盘 |
 | --- | ---: | ---: | ---: |

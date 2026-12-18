@@ -2,7 +2,7 @@
 
 # E5 Base
 
-**CrossMem v0.4.0**　·　ローカル検索モデル　·　[ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [原モデル](https://huggingface.co/intfloat/multilingual-e5-base)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　ローカル検索モデル　·　[ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [原モデル](https://huggingface.co/intfloat/multilingual-e5-base)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 別の言語で書かれたノートの検索に適しています。質問を最大 2 つに分けて検索できます。
 
-> v0.4.0 のワンクリック導入は Windows x64 の CPU 向けで、専用 GPU は不要です。macOS と Linux では基本検索を利用できます。
+> v0.4.1 のワンクリック導入は Windows x64 の CPU 向けで、専用 GPU は不要です。macOS と Linux では基本検索を利用できます。
 
 | モデル | モデル本体 | 推奨メモリ | 推奨空き容量 |
 | --- | ---: | ---: | ---: |

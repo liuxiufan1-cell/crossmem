@@ -87,7 +87,7 @@ export async function verifyKnowledgeNote(
     mode: 'overwrite',
     evidenceStatus: 'verified',
     extraMeta,
-  });
+  }, existing.raw);
 
   buildLocalIndex(config);
   return {

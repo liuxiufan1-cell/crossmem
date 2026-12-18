@@ -2,7 +2,7 @@
 
 # Obsidian
 
-**CrossMem v0.4.0**　·　Optional integrations　·　[Documentation](https://help.obsidian.md/vault) · [Download](https://obsidian.md/download)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　Optional integrations　·　[Documentation](https://help.obsidian.md/vault) · [Download](https://obsidian.md/download)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |

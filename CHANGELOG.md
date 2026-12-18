@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.1] - 2026-12-18
+
+[Release notes and upgrade instructions](docs/RELEASE-v0.4.1.md) · English / 简体中文 / 日本語
+
+- Reuse current task previews and deduplicate knowledge excerpts. Local hooks handle routine progress where sufficient evidence is available. Keep revision and dependency checks for ambiguous, stale or blocked tasks.
+- Separate observed client responses and reported token counts from CrossMem traffic estimates, deduplication savings and historical simulations. Supported session logs are processed locally.
+- Add task relationships, priorities and audited corrections, reviewable lesson candidates, local identity tracking and reversible folding of duplicate results.
+- Preserve pre-edit copies and serialize writes. Add optional Windows DPAPI original copies, capacity reports and stricter S3/R2 validation.
+- Refresh Codex and Claude Code context after compaction and register Antigravity's task rule with its activation metadata. Reapply the client setup after updating.
+- Known limits include incomplete session telemetry, possible extra tool calls, an incomplete Claude Code live check and a denied Antigravity lookup during testing.
+
 ## [0.4.0] - 2026-12-12
 
 - Add versioned task cards, revision checks, read-only task lookup, scoped short follow-ups, dormant and archived views, and retryable unverified outcome notes.

@@ -2,7 +2,7 @@
 
 # MiniLM
 
-**CrossMem v0.4.0**　·　ローカル検索モデル　·　[ModelScope](https://modelscope.cn/models/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [Hugging Face](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [原モデル](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　ローカル検索モデル　·　[ModelScope](https://modelscope.cn/models/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [Hugging Face](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [原モデル](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 短いメモやメモリを節約したい場合の最初の選択肢です。別の言語で既知の結果が見つからなければ E5 Base を試します。
 
-> v0.4.0 のワンクリック導入は Windows x64 の CPU 向けで、専用 GPU は不要です。macOS と Linux では基本検索を利用できます。
+> v0.4.1 のワンクリック導入は Windows x64 の CPU 向けで、専用 GPU は不要です。macOS と Linux では基本検索を利用できます。
 
 | モデル | モデル本体 | 推奨メモリ | 推奨空き容量 |
 | --- | ---: | ---: | ---: |

@@ -1,5 +1,6 @@
 import { inspectRanked, policyFor, modelKey, splitQuery, wantsHistory, type RecallDetails, type Inspection } from './retrieval-policy.js';
 import { evidenceReader } from './evidence.js';
+import { topicSupport } from '../handoff/topics.js';
 import { transferDirection } from '../handoff/task-match.js';
 import { matchingTasks } from '../handoff/task-cards.js';
 import { createHash } from 'node:crypto';
@@ -166,7 +167,18 @@ const thresholds={
   unknown:{task:[.45,.018],unscoped:[Infinity,Infinity],termWeight:1,general:[.31,.018]},
 } as const;
 
+// Q8 calibration: joint score, title, pending, lead over runner-up, lead over past.
+const fieldChecks={
+  legacy:{scoped:[.39,.32,.30,.018,.02],open:[.525,.44,.36,.055,.08]},
+  base:{scoped:[.135,.08,.13,.012,.025],open:[.19,.16,.12,.025,.065]},
+  bge:{scoped:[.48,.39,.51,.008,.04],open:[.565,.50,.49,.04,.10]},
+} as const;
+
 export async function semanticRecall(config:CrossmemConfig,query:string,onMemory?: (id:number)=>void, onNote?: (note:Source,score:number)=>void, mode:RecallScope|boolean='mixed',details:RecallDetails={}):Promise<string> {
+  return rankRecall(config,query,onMemory,onNote,mode,details);
+}
+
+async function rankRecall(config:CrossmemConfig,query:string,onMemory:((id:number)=>void)|undefined,onNote:((note:Source,score:number)=>void)|undefined,mode:RecallScope|boolean,details:RecallDetails,queryVector?:Float32Array):Promise<string> {
   const scope=mode===true?'tasks':mode===false?'mixed':mode;
   const tasksOnly=scope==='tasks';
   if(selfContained(query)) return '';
@@ -186,7 +198,7 @@ export async function semanticRecall(config:CrossmemConfig,query:string,onMemory
     scope!=='mixed'||r.kind!=='memory'||!taskSets?.all.has(Number(r.id))||taskSets.allowed.has(Number(r.id)));
   if(!records.length)return '';
   const {model,vectors,dim,isE5,pooling,profile,policy,limits}=await encodeSources(config,dir,records);
-  const embedding=(await model(isE5?'query: '+query:query,{pooling,normalize:true})).data as Float32Array;
+  const embedding=queryVector??(await model(isE5?'query: '+query:query,{pooling,normalize:true})).data;
   if(embedding.length!==dim)throw new Error('Query dimension mismatch');
   const terms=extractTerms(query).filter(t=>!GENERIC_NOISE_TERMS.has(t));
   const queryLower=query.toLowerCase();
@@ -210,6 +222,7 @@ export async function semanticRecall(config:CrossmemConfig,query:string,onMemory
   const clauses=splitQuery(query,policy.clauses);
   const historical=wantsHistory(query);
   const direction=tasksOnly?transferDirection(query):undefined;
+  const support=topicSupport(query);
   const ranked=records.map((r,i)=>{
     const title=r.title.toLowerCase(),body=r.body.toLowerCase();
     const aliasHits=aliases.filter(group=>group.some(word=>concept(title+' '+body,word))).length;
@@ -225,21 +238,27 @@ export async function semanticRecall(config:CrossmemConfig,query:string,onMemory
     const semantic=isE5?(similarity-.70)*3:similarity;
     // Continuation language distinguishes task records from notes, not one task from another.
     const directionMatch=direction && transferDirection(r.title)===direction;
-    const score=semantic+(directionMatch?.06:0)+lexical*(tasksOnly?limits.termWeight:1)+(r.status==='verified'?.035:0)
+    const topic=tasksOnly?support(title+' '+(r.pending??'')):{hits:0,missing:0};
+    const subjectBoost=topic.hits>=2&&!topic.missing?.08:0;
+    const score=semantic+subjectBoost+(directionMatch?.06:0)+lexical*(tasksOnly?limits.termWeight:1)+(r.status==='verified'?.035:0)
       +(exactTitle && r.status==='verified' ? .60 : exactTitle ? .16 : 0)+(!tasksOnly && continuation && r.kind==='memory'?.12:0);
-    return {r,score,index:i};
+    return {r,score,index:i,topic};
   }).sort((a,b)=>b.score-a.score);
   // Keep out-of-scope records as negative evidence. A similar but unrelated
   // task cannot become the best match just because the correct project is absent.
   const [minimum,margin]=tasksOnly?limits.task:limits.general;
   // A task surfaced by an automatic hook must pass the same task checks as task_resume.
   if(scope==='mixed' && ranked[0].r.kind==='memory' && taskSets?.allowed.has(Number(ranked[0].r.id))){
-    return semanticRecall(config,query,onMemory,undefined,'tasks',details);
+    return rankRecall(config,query,onMemory,undefined,'tasks',details,embedding);
   }
   const eligible=(r:Source)=>!tasksOnly||taskSets?.allowed.has(Number(r.id))===true;
   const candidates=tasksOnly ? ranked.filter(x=>eligible(x.r)) : ranked;
   const lead=candidates[0];
   if(!lead)return '';
+  // Distinct concepts must agree on a single live record before bypassing
+  // a close semantic tie. A shared project name alone never qualifies.
+  const uniquelySupported=tasksOnly && lead.topic.hits>=2 && lead.topic.missing===0 &&
+    !candidates.slice(1).some(x=>x.topic.missing===0) && lead.score>=minimum;
   const weak=lead.score<minimum || Boolean(candidates[1]&&lead.score-candidates[1].score<2*margin);
   const trace:Inspection={initial:0,examined:0,expanded:false,history:0,documents:0,clauses:0};
   details.inspection=trace;
@@ -282,39 +301,47 @@ export async function semanticRecall(config:CrossmemConfig,query:string,onMemory
   const subjects=new Map<Source,number>();
   const projectName=best.r.project.toLowerCase();
   const projectNamed=projectName.length>1 && (/^[a-z0-9_.-]+$/.test(projectName)
-    ? (query.match(/[a-z0-9]+(?:[-_.][a-z0-9]+)*/gi)??[]).some(word=>word.toLowerCase()===projectName&&/[A-Z]/.test(word))
+    ? (query.match(/[a-z0-9]+(?:[-_.][a-z0-9]+)*/gi)??[]).some(word=>(word.toLowerCase()===projectName||word.toLowerCase().startsWith(projectName+'-'))&&/[A-Z]/.test(word))
     : queryLower.includes(projectName));
-  if(tasksOnly && best.original>=minimum && !projectNamed &&
-      (weak || policy.lookback>1 || !terms.some(t=>t.length>=3&&best.r.title.toLowerCase().includes(t)))){
-    const secondaryCheck=(profile==='legacy'||profile==='base') && evaluated.length>1;
-    const shortlist=evaluated.slice(0,secondaryCheck?4:policy.evidence);
-    const headings=shortlist.map(x=>({...x.r,body:''}));
-    // Check what is still pending independently. Progress on the same subject can
-    // be a strong semantic match for a different, already finished step.
-    const fields=secondaryCheck?[...headings,...shortlist.map(x=>({...x.r,title:x.r.pending??'',body:''})),
-      {...best.r,title:best.r.completedEvidence??'',body:''}]:headings;
+  // Confirm a close result against separately encoded fields. A strong title
+  // alone can refer to work that was finished before the current request.
+  let consensus=false;
+  const primary=profile==='base'||profile==='bge'||profile==='legacy';
+  const canCompare=primary&&evaluated.length>1 && !conflict && best.r===lead.r;
+  const inspectTitle=!projectNamed && best.original>=minimum &&
+    (weak || policy.lookback>1 || !terms.some(t=>t.length>=3&&best.r.title.toLowerCase().includes(t)));
+  if(tasksOnly && (canCompare||inspectTitle)){
+    const shortlist=evaluated.slice(0,canCompare?6:policy.evidence);
+    const fields=shortlist.map(({r})=>({...r,body:''}));
+    if(canCompare)fields.push(...shortlist.map(({r})=>({...r,title:r.pending??'',body:''})),
+      {...best.r,title:best.r.completedEvidence??'',body:''});
     const parts=await encodeSources(config,dir,fields);
     const scores=parts.vectors.map(v=>{
       const sim=dot(embedding,v);
       return isE5?(sim-.70)*3:sim;
     });
     const strengths=scores.slice(0,shortlist.length);
-    if(secondaryCheck){
+    const titleLead=strengths[0]-Math.max(...strengths.slice(1));
+    if(canCompare){
       const pending=scores.slice(shortlist.length,-1);
-      const past=scores[scores.length-1];
-      const titleLead=strengths[0]-Math.max(...strengths.slice(1));
+      const past=scores.at(-1)!;
+      const combined=shortlist.map((x,i)=>.45*x.original+.25*strengths[i]+.30*pending[i]);
+      const gap=combined[0]-Math.max(...combined.slice(1));
       const pendingLead=pending[0]-Math.max(...pending.slice(1));
+      const hasStep=!!best.r.pending && best.r.pending!==best.r.completedEvidence;
+      const bounds=fieldChecks[profile][projectNamed?'scoped':'open'];
+      const [floor,minTitle,minPending,minGap,progressGap]=bounds;
+      consensus=hasStep && combined[0]>=floor && strengths[0]>=minTitle && pending[0]>=minPending &&
+        gap>=minGap && pending[0]-past>=progressGap;
+      if(!projectNamed && profile==='base' && pending[0]>strengths[0]+.05 && titleLead<.04)consensus=false;
       const base=profile==='base';
-      const floor=base ? .19 : .44;
-      const gap=base ? .025 : .05;
-      agreement=best.original>=minimum && strengths[0]>=floor && pending[0]>=floor &&
-        titleLead>=gap && pendingLead>=gap && pending[0]>past+gap &&
-        Boolean(best.r.pending && best.r.pending!==best.r.completedEvidence);
+      const strong=base?.19:.44,wide=base?.025:.05;
+      agreement=inspectTitle && profile!=='bge' && hasStep && strengths[0]>=strong && pending[0]>=strong &&
+        titleLead>=wide && pendingLead>=wide && pending[0]>past+wide;
     }
     shortlist.forEach((x,i)=>subjects.set(x.r,strengths[i]));
-    const exact=best.r.title.length>1 && queryLower.includes(best.r.title.toLowerCase());
-    disputed=!exact && (Math.max(...strengths)-strengths[0]>margin ||
-      (strengths[0]<minimum && best.original<minimum+2*margin));
+    if(inspectTitle)disputed=!queryLower.includes(best.r.title.toLowerCase()) &&
+      (titleLead < -margin || (strengths[0]<minimum && best.original<minimum+2*margin));
   }
   const action=tasksOnly?transferDirection(best.r.title):undefined;
   const opposite=action&&!direction ? evaluated.find(x=>x.r.project===best.r.project &&
@@ -345,7 +372,11 @@ export async function semanticRecall(config:CrossmemConfig,query:string,onMemory
     !anchors.some(t=>t.length>=3 && heading.includes(t)) && anchors.length<2;
   const unreliable=tasksOnly&&(ungrounded || disputed || best.original<minimum || best.r!==lead.r ||
     (!agreement&&weak&&candidates[1]&&lead.score-candidates[1].score<margin));
-  if(!Number.isFinite(best.score)||best.score<minimum||conflict||unreliable||(scope!=='notes'&&ambiguous&&(!agreement||!other||best.score-other.score<margin*.6))){
+  const topic=lead.topic;
+  const missingSubject=tasksOnly && primary && topic.missing>0 && topic.hits<2 && !queryLower.includes(heading);
+  const corroboratedTask=(consensus || (uniquelySupported && best.r===lead.r)) && !opposite && !conflict && (!sameScript||anyPair||uniquelySupported);
+  const unclear=scope!=='notes' && ambiguous && (!agreement||!other||best.score-other.score<margin*.6);
+  if(!Number.isFinite(best.score)||missingSubject||conflict||(!corroboratedTask&&(best.score<minimum||unreliable||unclear))){
     if(tasksOnly){
       // Never show just one direction for an unresolved import/export pair.
       const options=opposite && !conflict && best.original>=minimum ? [best,opposite] : evaluated.filter(x=>{

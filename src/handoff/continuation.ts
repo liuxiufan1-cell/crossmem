@@ -2,23 +2,11 @@ import {existsSync} from 'node:fs';
 import {basename,isAbsolute,join,sep} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {projectKey} from './store.js';
-import {preview,taskStage,taskView} from './task-cards.js';
+import {preview,taskStage,taskPreview} from './task-cards.js';
 import type {RecallDetails} from '../search/retrieval-policy.js';
 
-// A bare follow-up has no subject to embed. Only resolve it against a known scope.
-const prompts=new Set([
-  '继续','继续吧','继续上次','接着上次','接着做','接下来','接下来的','接下来呢','接下来干什么','下一步','下一步呢','然后呢','上次到哪了',
-  'continue','please continue','go on','keep going','resume','next','next step','what next',"what's next",'what is next',
-  '続き','続けて','続きをお願いします','次は','次の作業','계속','다음 단계','continúa','continuar','qué sigue','siguiente paso',
-  'la suite','on continue','étape suivante','weiter','nächster schritt','continua','próximo passo','avanti','продолжай','дальше',
-  'تابع','ما التالي','आगे बढ़ें','lanjutkan','tiếp tục','ทำต่อ','devam','ga verder','dalej','продовжуй','ادامه بده',
-  'চালিয়ে যান','جاری رکھیں','teruskan','ituloy','endelea','fortsätt','συνέχισε','המשך','continuă','pokračuj',
-]);
-export function isContinuation(query:string){
-  const text=query.normalize('NFKC').trim().toLowerCase().replace(/^[¿¡]+|[。.?!！？、，,]+$/gu,'').trim();
-  return prompts.has(text);
-}
-export type FollowUp={cwd?:string;session?:string;previousSource?:number};
+export {isContinuation} from './dialogue.js';
+export type FollowUp={cwd?:string;session?:string;previousSource?:number;dialogueOnly?:boolean};
 export type Focus={source:number;revision:number};
 const file=(state:string)=>join(state,'auto-handoff.db');
 const ttl=7*86400000;
@@ -65,7 +53,7 @@ export function continuationSource(state:string,client:string,context:FollowUp,a
   type Choice=Focus & {active:boolean;updated:string;pending:string;title:string;project:string};
   const exact:Choice[]=[],children:Choice[]=[];
   for(const source of focus!==undefined?[focus]:allowed){
-    const row=taskView(state,source);
+    const row=taskPreview(state,source);
     if(!row?.pending)continue;
     // A prior explicit reference can intentionally target a child or sibling project.
     // The cursor itself is scoped to the originating directory and session.

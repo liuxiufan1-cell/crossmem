@@ -1,20 +1,47 @@
+import {createUsagePanel,usageWords} from './usage-panel.js';
 import type {Locale} from './i18n.js';
 import type {dashboard} from '../src/ui/dashboard.js';
 type Data=Awaited<ReturnType<typeof dashboard>>;
 type Card=Data['cards'][number];
 type Request=(name:'dashboard'|'cardEvents'|'outcomeText',args:Record<string,unknown>)=>Promise<any>;
 const words={
+  ...usageWords,
+  globalTitle:['CrossMem 开销与节省','CrossMem overhead and savings','CrossMem の使用量と削減量'],
+  globalScope:['所有项目 · 只统计插件传输的文本，含任务回执。与模型用量有重叠，不能相加。',
+    'All projects · Plugin text includes task receipts and overlaps with model usage. Do not add the two.',
+    '全プロジェクトの送受信量です。タスク保存の応答を含み、モデルの使用量と重複するため合算できません。'],
+  globalDetail:['来源明细与计算口径','Breakdown and method','内訳と算出方法'],
+  globalMethod:['按 o200k_base 估算自动注入文本、MCP 参数与返回正文。去重节省单列。未计系统提示、模型推理、协议和设置页内部操作。实际扣费以服务商为准。',
+    'o200k_base estimates count injected text, MCP arguments and text replies. Savings are separate. Excludes system prompts, reasoning, protocol overhead and internal settings actions. Check your provider for billing.',
+    '自動挿入した本文、MCP の引数と応答本文を o200k_base で推定。重複削減分は別集計です。システム指示、推論、通信処理、設定画面の内部操作は含みません。請求額は提供元でご確認ください。'],
+  noEstimate:['本期暂无估算记录','No estimates for this period','この期間の記録はありません'],
+  grandTotal:['本期合计','Total tokens','合計トークン'],injected:['自动注入','Injected tokens','自動挿入トークン'],
+  mcpCalls:['MCP 调用次数','MCP calls','MCP 呼び出し回数'],skipped:['拦截重复条数','Duplicates skipped','除外した重複件数'],
+  dedupSaved:['去重节省 Token','Tokens saved by deduplication','重複削減トークン'],
+  channel:['来源','Source','内訳'],calls:['次数','Count','回数'],payload:['注入或返回','Injected or returned','挿入・応答'],
+  start:['会话启动','Session start','セッション開始'],prompt:['提问召回','Prompt recall','質問時の検索'],
+  query:['MCP 查询','MCP queries','MCP 検索'],record:['任务记录','Task recording','タスク記録'],write:['其他写入','Other writes','その他の書き込み'],
+  safety:['安全信息超预算','Safety notices over budget','安全情報による上限超過'],
+  identity:['任务标识超预算','Task identifiers over budget','タスク識別情報による上限超過'],
+  tokenizer:['分词失败未计量','Tokenizer failures (uncounted)','トークン計測失敗'],
+  ledger:['任务记录 · 今日 Token 估算','Task recording · Tokens today (est.)','タスク記録 · 本日の推定トークン'],
+  ledgerDetail:['每日明细与计算口径','Daily estimates and method','日別の内訳と算出方法'],
+  ledgerMethod:['仅统计成功的 MCP 建卡、修订和进度提交（含成功重试）的参数与返回正文，按 o200k_base 估算。Agent 和本地列为次数。本地自动记录不额外调用模型。回执少用量以完整回执对照。历史列假设当日更新的每张卡在末次更新后各接续一次，可省去的历史正文。未计入模型推理、系统提示和工具协议，不代表实际账单。旧数据未追溯记录开销。',
+    'Successful MCP creates, edits and progress calls, including retries. Counts use o200k_base on arguments and response text. Agent and local columns count operations. Local capture uses no extra model call. Shorter replies are compared to full receipts. History estimates omitted prior entries for one resume per updated card each day. Excludes reasoning, instructions and transport. No historical backfill or billing data.',
+    'MCP の作成・編集・進捗保存の成功時（再試行を含む）の引数と応答を o200k_base で推定。Agent とローカルは回数。ローカル保存の追加モデル呼び出しはありません。応答削減は詳細版との差、履歴は日ごとに更新した各タスクを一度再開した場合に省ける過去の記録です。推論や通信を除き、過去の利用料は含みません。'],
+  date:['日期','Date','日付'],local:['本地','Local','ローカル'],args:['参数','Args','引数'],reply:['回执','Reply','応答'],
+  shorter:['回执少用','Reply cut','応答削減'],omit:['可少读历史','History omitted','履歴削減'],
   overview:['概览','Overview','概要'],chain:['项目全链路','Project timeline','プロジェクト履歴'],quick:['新手设置','Quick setup','かんたん設定'],
   advanced:['进阶设置','Advanced','詳細設定'],models:['本地模型','Local models','ローカルモデル'],
   workspace:['工作区','Workspace','ワークスペース'],setup:['设置','Settings','設定'],health:['运行状态','System status','稼働状況'],
   activity:['任务活动','Task activity','タスクの動き'],all:['全部项目','All projects','すべてのプロジェクト'],
   recent:['最近的任务','Recent tasks','最近のタスク'],see:['查看全部','View all','すべて表示'],
-  saving:['预计节省 Token','Estimated tokens saved','推定削減トークン'],estimate:['每张卡接续一次','One resume per card','各タスクを1回再開'],
+  saving:['任务摘要模拟节省','Potential savings','要約による削減試算'],estimate:['假设每张卡接续一次','One resume per card','各タスクを1回再開した場合'],
   basic:['基础检索','Basic search','基本検索'],taskUnit:['项任务','tasks','件のタスク'],noteUnit:['篇成果','notes','件のノート'],count:['任务总数','Tasks','タスク数'],active:['进行中','Active','進行中'],sleeping:['休眠','Dormant','休止中'],
   completed:['已完成','Completed','完了'],archived:['归档','Archived','アーカイブ'],
   outcome:['成果笔记','Outcome notes','成果ノート'],versions:['进度记录','Progress entries','進捗記録'],
   status:['任务分布','Task mix','ステータス'],current:['当前模型','Current model','使用中'],
-  projects:['项目','Projects','プロジェクト'],usage:['上下文用量对比','Context size','コンテキスト量'],
+  projects:['项目','Projects','プロジェクト'],usage:['任务摘要模拟对比','Summary simulation','タスク要約の試算'],
   before:['完整历史','Full history','全履歴'],after:['当前摘要','Current summaries','最新の要約'],
   explain:['计算口径','Method','計算方法'],
   method:['按 o200k_base 估算。假设每张卡各接续一次，对比发送全部已保存版本与仅发送最新摘要的文本量。不是账单，未计提问、补查及回复。','o200k_base estimate for resuming each task once, comparing all recorded revisions with the latest summary. Excludes prompts, follow-ups and answers. Not a billing total.','o200k_base で各タスクを1回再開した場合の全履歴と最新要約を比較。質問、追加検索、回答は含まず、実際の請求量とは異なります。'],
@@ -143,7 +170,52 @@ export function initDashboard(call:Request,toast:(text:string,kind:'ok'|'err')=>
     }
     if(location.hash==='#sec-chain'&&chosen)requestAnimationFrame(()=>list.querySelector('details[open]')?.scrollIntoView({block:'start'}));
   }
+  const meter=createUsagePanel();
+  function renderGlobalUsage(d:Data){
+    meter(d,locale);
+    el('globalUsage').hidden=!d.tokenUsage;
+    if(!d.tokenUsage)return;
+    el('globalRange').textContent=tr('all')+' · '+d.days+' '+tr('day');
+    const {daily}=d.tokenUsage;
+    const summary=el('globalSummary'),rows=el('globalRows');
+    summary.replaceChildren();rows.replaceChildren();
+    el('globalDetails').hidden=!daily.length;
+    if(!daily.length){
+      summary.textContent=tr(d.observed?.unavailable?'usageUnavailable':'noEstimate');
+      el('savingBar').hidden=true;
+      return;
+    }
+    let total=0,injected=0,mcpCalls=0;
+    for(const kind of ['start','prompt','query','record','write'] as const){
+      const subset=daily.filter(r=>r.kind===kind);
+      const sum=(field:'calls'|'sent'|'received')=>subset.reduce((n,r)=>n+r[field],0);
+      const calls=sum('calls'),sent=sum('sent'),received=sum('received');
+      const hook=kind==='start'||kind==='prompt';
+      if(hook)injected+=received;
+      else mcpCalls+=calls;
+      total+=sent+received;
+      const row=node('tr');
+      for(const text of [tr(kind),number(calls),hook?'—':number(sent),number(received),number(sent+received)]){
+        row.append(node('td','',text));
+      }
+      rows.append(row);
+    }
+    const sum=(field:'duplicates'|'saved'|'safety'|'identity'|'tokenizer')=>daily.reduce((n,r)=>n+r[field],0);
+    const avoid=sum('saved'),basis=avoid+injected;
+    el('savingBar').hidden=!basis;
+    const pct=basis?100*avoid/basis:0;
+    el('savingBar').style.setProperty('--used',100-pct+'%');
+    el('savingPotential').textContent=tr('injected')+' · '+tr('beforeDedup')+' '+number(basis)+' → '+number(injected)+' Token';
+    el('savingActual').textContent=tr('lessAfterDedup')+' '+pct.toLocaleString(locale,{maximumFractionDigits:1})+'%';
+    for(const [key,value] of [['grandTotal',total],['injected',injected],['mcpCalls',mcpCalls],
+        ['skipped',sum('duplicates')],['dedupSaved',sum('saved')]] as const){
+      const item=node('span','',tr(key));item.append(node('b','',number(value)));summary.append(item);
+    }
+    el('globalExceptions').textContent=(['safety','identity','tokenizer'] as const)
+      .map(key=>tr(key)+' '+number(sum(key))).join(' · ');
+  }
   function render(d:Data){
+    renderGlobalUsage(d);
     const cards=d.cards;
     for(const id of ['dashProject','chainProject']){
       const select=el(id) as HTMLSelectElement;
@@ -156,17 +228,33 @@ export function initDashboard(call:Request,toast:(text:string,kind:'ok'|'err')=>
       select.value=project;
     }
     const totals=cards.reduce((a,c)=>({full:a.full+c.full,compact:a.compact+c.compact,notes:a.notes+c.notes,entries:a.entries+c.revision+1-c.gaps}),{full:0,compact:0,notes:0,entries:0});
+    const today=d.usage.at(-1)!;
+    const ledger=el('dailyLedger');ledger.replaceChildren();
+    for(const daily of [...d.usage].reverse()){
+      const row=node('tr');
+      row.append(node('td','',daily.date.slice(5)));
+      for(const count of [daily.agent,daily.local,daily.sent,daily.received,daily.saved,daily.history]){
+        row.append(node('td','',number(count)));
+      }
+      ledger.append(row);
+    }
+    const summary=el('dailySummary');summary.replaceChildren();
+    for(const [title,value] of [['Token',today.sent+today.received],['Agent',today.agent],[tr('local'),today.local],
+        [tr('shorter'),today.saved],[tr('omit'),today.history]] as const){
+      const item=node('span','',title+' ');item.append(node('b','',number(value)));summary.append(item);
+    }
     const saved=totals.full-totals.compact;
     const pct=totals.full?Math.round(100*saved/totals.full):0;
     for(const [id,value] of Object.entries({tokenSaved:saved,rawTokens:totals.full,compactTokens:totals.compact,totalCards:cards.length,
       countedNotes:totals.notes,totalEvents:totals.entries,projectCount:new Set(cards.map(x=>x.cwd)).size})){
       el(id).textContent=number(value);
     }
-    el('savedPercent').textContent=pct+'%';
+    el('savedPercent').textContent=totals.full?pct+'%':'—';
     el('tokenRing').style.setProperty('--pct',Math.max(0,pct)+'%');
     el('gaps').hidden=!cards.some(c=>c.gaps);
     const activity=el('activityChart');activity.replaceChildren();
     const peak=Math.max(1,...d.daily.map(([,n])=>n)),n=d.daily.reduce((s,[,v])=>s+v,0);
+    el('activityRange').textContent=days+' '+tr('day');
     el('rangeDays').textContent=days+' '+tr('day');
     el('rangeEvents').textContent=n?number(n)+' '+tr('entry'):tr('noActivity');
     for(const [date,count] of d.daily){

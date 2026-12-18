@@ -2,7 +2,7 @@
 
 # Google Drive
 
-**CrossMem v0.4.0**　·　外部連携（任意）　·　[公式ドキュメント](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [管理画面](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　外部連携（任意）　·　[公式ドキュメント](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [管理画面](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |

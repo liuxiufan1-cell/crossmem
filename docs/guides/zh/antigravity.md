@@ -2,7 +2,7 @@
 
 # Antigravity
 
-**CrossMem v0.4.0**　·　AI 客户端　·　[官方文档](https://antigravity.google/docs/mcp) · [下载](https://antigravity.google/download)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　AI 客户端　·　[官方文档](https://antigravity.google/docs/mcp) · [下载](https://antigravity.google/download)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |

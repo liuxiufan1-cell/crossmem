@@ -27,10 +27,10 @@
   </p>
   <p><em>AI を替えても、記憶はそのまま。</em></p>
   <p>
-    <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
-    <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.0/tests"><img src="https://img.shields.io/badge/Tests-91_passed-4c1" alt="v0.4.0 · 91 tests passed locally" /></a>
+    <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.1" /></a>
+    <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.1/tests"><img src="https://img.shields.io/badge/Tests-216_passed-4c1" alt="v0.4.1 · 216 tests passed locally" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16a34a" alt="License MIT" /></a>
-    <a href="#tools"><img src="https://img.shields.io/badge/MCP-30_tools-172033" alt="MCP · 30 tools" /></a>
+    <a href="#tools"><img src="https://img.shields.io/badge/MCP-34_tools-172033" alt="MCP · 34 tools" /></a>
     <a href="#start"><img src="https://img.shields.io/badge/Node.js-22.16%2B_(22.x)_%7C_24%2B-348e3a" alt="Node.js 22.16+ (22.x) or 24+" /></a>
     <a href="#start"><img src="https://img.shields.io/badge/Platform-Windows_%7C_macOS_%7C_Linux-475569" alt="Windows, macOS, Linux" /></a>
   </p>
@@ -39,7 +39,7 @@
     <a href="#プレビュー">プレビュー</a> |
     <a href="#主な機能">主な機能</a> |
     <a href="#クイック導入">クイック導入</a> |
-    <a href="#ツール一覧">30 種類のツール</a> |
+    <a href="#ツール一覧">34 種類のツール</a> |
     <a href="#faq">FAQ</a> |
     <a href="#セキュリティ">セキュリティ</a>
   </p>
@@ -74,6 +74,8 @@
     <img src="docs/images/v0.4.0/overview-ja.png" width="100%" alt="CrossMem v0.4.0 の概要（サンプルプロジェクト）" />
   </picture>
 </p>
+
+**[v0.4.1 の変更点](docs/RELEASE-v0.4.1.md#ja)** · 追加の質問では確認済みのタスク要約を再利用できます。通常の進捗はローカルで記録できます。「使用量と削減量」で、モデルの使用量と CrossMem の通信量をクライアント別に確認できます。
 
 > ノート、タスクカード、会話の要約は手元の端末に保存されます。Python や常駐サービスは不要です。SQLite FTS5 の全文検索に加え、必要に応じてローカルの意味検索、Supabase 同期、クラウドストレージへのアーカイブを利用できます。
 
@@ -163,6 +165,8 @@
    - 再開前にプロジェクト、版、残りの作業を確認します。候補が複数ある場合は、別の語句で検索して過去の記録を照合できます。
 7. **概要とプロジェクト履歴**
    - 初回ガイドで設定し、履歴から各段階の成果ノートを開けます。
+   - 接続中のクライアントでは、`Stop` フックが必要に応じて現在のセッションログから使用量をローカルで読み取ります。統計には日別の集計値と重複判定用の一時的なハッシュだけを保存します。取得できない値は「—」で表示します。
+   - モデルの呼び出しはクライアントで確認できる応答を数え、MCP ツールの要求は別に集計します。削減量は重複を省いた要約の長さから推定します。アカウントの残量照会や請求額の計算は行いません。
    - 各タスクを1回ずつ再開した場合の保存済み履歴と最新要約の差を推定します。追加のツール呼び出し、推論、回答は含みません。
 
 ### 引き継ぎを試す
@@ -261,7 +265,7 @@ npm run ui
 
 ### ソースのダウンロードとクライアントの選択
 
-[ソースを入手](https://github.com/liuxiufan1-cell/crossmem/releases/download/v0.4.0/CrossMem-v0.4.0.zip) · [新機能](docs/RELEASE-v0.4.0.md#ja)
+[ソースを入手](https://github.com/liuxiufan1-cell/crossmem/releases/download/v0.4.1/CrossMem-v0.4.1.zip) · [新機能](docs/RELEASE-v0.4.1.md#ja)
 
 ZIP を展開し、ソースのフォルダーで次のコマンドを実行してください。
 
@@ -277,7 +281,9 @@ npm run ui
 
 ### 更新
 
-更新前に状態ディレクトリ、ノート、未コミットの変更をバックアップしてください。Git 版は `npm run update` で更新できます。ZIP 版は新しい場所に展開し、以前の `--vault` と `--state` を指定します。
+更新前にクライアント設定、状態ディレクトリ、ノート、未コミットの変更をバックアップしてください。Git 版は `npm run update` で更新できます。ZIP 版は新しいフォルダーに展開し、`npm ci`、`npm run build` の順に実行します。
+
+ルールとフックを更新する場合は、以前の `--vault` と `--state` のパスを維持して、利用中のクライアントだけを対象に setup を再実行してください。まず `--dry-run` で変更を確認し、次にこの引数を外して実行します。クライアントを再起動してフックの確認画面を読み、同じ状態ディレクトリで `npm run doctor` を実行してください。
 
 [INSTALL_AGENT.md](docs/INSTALL_AGENT.md) · [install.ps1](install.ps1) · [install.sh](install.sh) · [config.example.json](config.example.json)
 
@@ -285,7 +291,9 @@ npm run ui
 
 <a id="tools"></a>
 
-<h2 id="ツール一覧">30 種類の MCP ツール一覧</h2>
+<h2 id="ツール一覧">34 種類の MCP ツール一覧</h2>
+
+設定画面専用の `crossmem_ui_action` も 1 件として数えています。
 
 | 分類 | ツール名 | 役割 |
 | --- | --- | --- |
@@ -303,6 +311,10 @@ npm run ui
 | **引き継ぎ** | `handoff_load` | 現在のプロジェクトの最新引き継ぎメモを読み込み |
 | **タスクと検索** | `task_list` / `task_resume` / `task_history` | 一覧表示、再開対象の検索、履歴の分割読み出し |
 | **タスクと検索** | `task_progress` | 進捗の記録。残りの作業が空なら完了 |
+| **タスクと検索** | `task_edit` | 記録の訂正、優先度や依存関係の変更、次の作業を指定しての再開 |
+| **知識のレビュー** | `knowledge_candidates` | 確認待ちの知識候補を一覧表示 |
+| **知識のレビュー** | `knowledge_propose` | タスクの最新版から根拠を引用し、再利用できる知見をレビューに提出 |
+| **出典の確認** | `identity_lookup` | 直近のローカルスキャン結果から出典と版の関係を検索 |
 | **タスクと検索** | `recover_context` / `read_history_turn` | 追加検索と過去の会話の部分読み出し |
 | **タスクと検索** | `search_legacy_history` / `check_update` | 移行済み履歴の検索と更新確認 |
 | **アプリ専用** | `crossmem_ui_action` | 埋め込み設定画面からの操作 |

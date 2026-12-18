@@ -1,4 +1,6 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
+import {collapseHits} from './identity.js';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import {withSyncLock} from './fs-utils.js';
 import { join, relative, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { CrossmemConfig } from '../config/schema.js';
@@ -138,37 +140,71 @@ function collectVaultDocs(config: CrossmemConfig, onlyFile?: string): DocRecord[
   return docs;
 }
 
+// Lock the entire scan/publish cycle, not just the outgoing database. An
+// incremental commit must not disappear when another process swaps the index.
+function withIndexWriter<T>(config:CrossmemConfig,fn:()=>T){
+  mkdirSync(config.stateDir,{recursive:true});
+  return withSyncLock(join(config.stateDir,'kb-index-writer.db'),fn);
+}
+
 // Stage saves should not rescan the whole vault and conversation snapshot.
-export function indexOutcome(config:CrossmemConfig,fullPath:string) {
-  const [doc]=collectVaultDocs(config,fullPath);
-  if(!doc)throw new Error('Task note could not be indexed.');
+export function indexOutcome(config:CrossmemConfig,fullPath:string,archive=false) {
+  return withIndexWriter(config,()=>updateOutcome(config,fullPath,archive));
+}
+
+function updateOutcome(config:CrossmemConfig,fullPath:string,archive:boolean) {
+  const [doc]=archive?[]:collectVaultDocs(config,fullPath);
+  if(!archive&&!doc)throw new Error('Task note could not be indexed.');
+  const id=doc?.id??relative(config.vaultDir,fullPath).replaceAll('\\','/');
   const file=indexDbPath(config);
-  if(!existsSync(file))buildLocalIndex(config);
+  if(!existsSync(file))rebuildIndex(config);
   const db=new DatabaseSync(file);
   try {
     db.exec('PRAGMA busy_timeout=5000; BEGIN IMMEDIATE');
-    const prev=db.prepare('SELECT rowid,title,body FROM docs WHERE id=?').get(doc.id);
+    const prev=db.prepare('SELECT rowid,title,body FROM docs WHERE id=?').get(id);
     if(prev){
       db.prepare("INSERT INTO docs_fts(docs_fts,rowid,title,body) VALUES('delete',?,?,?)")
         .run(prev.rowid,prev.title,prev.body);
-      db.prepare('DELETE FROM docs WHERE id=?').run(doc.id);
+      db.prepare('DELETE FROM docs WHERE id=?').run(id);
     }
-    const result=db.prepare('INSERT INTO docs (id,title,rel_path,source_type,evidence_status,weight,body,summary) VALUES(?,?,?,?,?,?,?,?)')
-      .run(doc.id,doc.title,doc.relPath,doc.sourceType,doc.evidenceStatus,doc.weight,doc.body,doc.summary);
-    db.prepare('INSERT INTO docs_fts(rowid,title,body) VALUES(?,?,?)').run(result.lastInsertRowid,doc.title,doc.body);
+    if(doc){
+      const result=db.prepare('INSERT INTO docs (id,title,rel_path,source_type,evidence_status,weight,body,summary) VALUES(?,?,?,?,?,?,?,?)')
+        .run(doc.id,doc.title,doc.relPath,doc.sourceType,doc.evidenceStatus,doc.weight,doc.body,doc.summary);
+      db.prepare('INSERT INTO docs_fts(rowid,title,body) VALUES(?,?,?)').run(result.lastInsertRowid,doc.title,doc.body);
+    }
     db.exec("UPDATE meta SET value=(SELECT count(*) FROM docs) WHERE key='doc_count'; COMMIT");
   } finally {db.close();}
 }
 
 export function buildLocalIndex(config: CrossmemConfig): BuildIndexResult {
+  return withIndexWriter(config,()=>rebuildIndex(config));
+}
+
+function rebuildIndex(config: CrossmemConfig): BuildIndexResult {
   const start = Date.now();
-  mkdirSync(config.stateDir, { recursive: true });
   const dbPath = indexDbPath(config);
   const tmpDb = `${dbPath}.${process.pid}.${Date.now()}.tmp`;
 
   const docs = collectVaultDocs(config);
   const turns = readSnapshotTurns(defaultSnapshotPath(config.stateDir));
 
+  writeFileSync(tmpDb,'',{flag:'wx',mode:0o600});
+  try {
+    populateIndex(tmpDb,docs,turns);
+    renameSync(tmpDb, dbPath);
+  } catch (error) {
+    try { unlinkSync(tmpDb); } catch {}
+    throw error;
+  }
+  return {
+    dbPath,
+    docCount: docs.length,
+    convTurnCount: turns.length,
+    elapsedMs: Date.now() - start,
+  };
+}
+
+function populateIndex(tmpDb:string,docs:DocRecord[],turns:ReturnType<typeof readSnapshotTurns>){
   const db = new DatabaseSync(tmpDb);
   try {
     db.exec(`
@@ -238,21 +274,6 @@ export function buildLocalIndex(config: CrossmemConfig): BuildIndexResult {
   } finally {
     db.close();
   }
-
-  // A locked destination must never leave search with a missing index.
-  try {
-    renameSync(tmpDb, dbPath);
-  } catch (error) {
-    try { unlinkSync(tmpDb); } catch {}
-    throw error;
-  }
-
-  return {
-    dbPath,
-    docCount: docs.length,
-    convTurnCount: turns.length,
-    elapsedMs: Date.now() - start,
-  };
 }
 
 function evidenceMultiplier(status: string, sourceType: string): number {
@@ -423,7 +444,7 @@ export function searchLocalKnowledge(
     }
 
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, limit);
+    return collapseHits(config,scored).slice(0,limit);
   } finally {
     db.close();
   }

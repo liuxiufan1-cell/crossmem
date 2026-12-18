@@ -2,7 +2,7 @@
 
 # BGE-M3
 
-**CrossMem v0.4.0**　·　本地检索模型　·　[ModelScope](https://modelscope.cn/models/Xenova/bge-m3) · [Hugging Face](https://huggingface.co/Xenova/bge-m3) · [原始模型](https://huggingface.co/BAAI/bge-m3)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　本地检索模型　·　[ModelScope](https://modelscope.cn/models/Xenova/bge-m3) · [Hugging Face](https://huggingface.co/Xenova/bge-m3) · [原始模型](https://huggingface.co/BAAI/bge-m3)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 适合有多个版本、需要对照多条证据的任务。先对比自己的样例，高档不保证每种语言都更准。
 
-> v0.4.0 的一键增强检索适用于 Windows x64 CPU，无需独立显卡。macOS 和 Linux 可用基础检索。
+> v0.4.1 的一键增强检索适用于 Windows x64 CPU，无需独立显卡。macOS 和 Linux 可用基础检索。
 
 | 模型 | 模型文件 | 建议内存 | 建议空闲磁盘 |
 | --- | ---: | ---: | ---: |

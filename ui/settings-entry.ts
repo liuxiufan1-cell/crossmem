@@ -4,12 +4,15 @@ import {
   applyHostStyleVariables,
 } from '@modelcontextprotocol/ext-apps';
 import {bindRelease,issueText,label as releaseText} from './release.js';
+import {initIdentity} from './identity.js';
+import {initLessons} from './lessons.js';
 import {initDashboard} from './dashboard.js';
 import { detectInitialLocale, I18N, type Locale, type UiDict } from './i18n.js';
+import {parseS3Credentials} from '../src/config/s3-credentials.js';
 
 type ActionName =
   | 'modelStatus' | 'modelInstall' | 'modelPause' | 'modelRemove'
-  | 'taskLookup' | 'dashboard' | 'outcomeText' | 'cardPage' | 'cardEvents' | 'saveOutcome'
+  | 'taskLookup' | 'dashboard' | 'outcomeText' | 'cardPage' | 'cardEvents' | 'identity' | 'lessonPage' | 'lessonReview' | 'lessonCapture' | 'lessonRetry' | 'taskCreate' | 'taskEdit' | 'saveOutcome'
   | 'getState'
   | 'saveConfig'
   | 'saveSecret'
@@ -21,7 +24,7 @@ type ActionName =
   | 'checkUpdate'
   | 'applyUpdate';
 
-interface CardRow { source:number;note?:string;notePending:number;card:string; title:string; cwd:string; origin:string; participants:string; revision:number; evidence:string; pending:string; updated:string }
+interface CardRow { plan:import('../src/handoff/task-plan.js').TaskPlan;source:number;note?:string;notePending:number;card:string; title:string; cwd:string; origin:string; participants:string; revision:number; evidence:string; pending:string; updated:string }
 interface UiState {
   model?: ModelInfo;
   taskCounts?:Record<string,number>;
@@ -140,11 +143,15 @@ function setDirty(dirty: boolean): void {
 }
 
 const dash=initDashboard(callAction,showToast);
+const catalog=initIdentity(callAction,showToast);
+const lessons=initLessons(callAction,showToast);
 let release:ReturnType<typeof bindRelease>;
 function applyLocale(locale: Locale): void {
   currentLocale = locale;
   release?.translate();
   dash.setLocale(locale);
+  lessons.setLocale(locale);
+  catalog.setLocale(locale);
   if(lastModel)renderModel(lastModel);
   document.documentElement.lang = locale === 'zh' ? 'zh-CN' : locale;
   const dict = t();
@@ -284,7 +291,7 @@ function renderDynamicBadges(state: UiState): void {
   setBadge('badgeS3Secret', secretsStatus.s3, dict.secretSaved, dict.secretMissing);
 
   const up = state.updateStatus;
-  const ver = up?.currentVersion || state.version || '0.4.0';
+  const ver = up?.currentVersion || state.version || '0.4.1';
   const verEl = $('badgeVersion');
   verEl.textContent = `v${ver}`;
   verEl.className = 'badge ok';
@@ -326,6 +333,7 @@ async function loadCards(){
     input('taskSearch').placeholder=l[4];
     input('taskSearch').setAttribute('aria-label',l[4]);
     $('taskPolicy').textContent=l[11];
+    $('taskCreate').textContent=planLabels[currentLocale].create;
     filters.forEach((value,i)=>{
       const button=$('tasks-'+value);
       button.textContent=l[i]+' '+panel.counts[value];
@@ -366,6 +374,7 @@ function bindCardFilters(){
     ++requestId;
     timer=window.setTimeout(()=>{pageOffset=0;void loadCards();},200);
   };
+  taskEditor(undefined,$('taskComposer'));
   $('refreshTasks').onclick=()=>{void loadCards();void dash.load()};
 }
 function cardActions(card:CardRow,entry:HTMLDetailsElement){
@@ -389,13 +398,18 @@ function cardActions(card:CardRow,entry:HTMLDetailsElement){
       for(const e of result.events){
         const li=document.createElement('li');
         li.textContent='r'+e.revision+' · '+e.client+' · '+new Date(e.updated).toLocaleString(currentLocale)+' — '+e.evidence+(e.pending?'\n → '+e.pending:'')+(e.note?'\n'+e.note:'');
+        if(e.reason)li.textContent+='\n'+planLabels[currentLocale].reason+' · '+e.reason;
+        if(e.plan){
+          const plan=JSON.parse(e.plan);
+          li.textContent+='\n'+planLabels[currentLocale][plan.priority as 'auto'|'high'|'normal'|'low']+' · '+relationText(plan);
+        }
         records.append(li);
       }
       records.hidden=false;
     }catch(error){showToast(formatActionError(error),'err');}
     finally{history.disabled=false;}
   };
-  controls.append(history);
+  controls.append(history,lessons.capture(card.source,card.revision));
   if(card.note){
     const link=document.createElement('button');link.type='button';
     link.textContent=(card.pending?l[14]:l[10])+' ↗';
@@ -418,6 +432,118 @@ function cardActions(card:CardRow,entry:HTMLDetailsElement){
   entry.append(controls,records);
 }
 
+const planLabels={
+  zh:{create:'新建任务',title:'任务标题',cwd:'项目目录（已有的绝对路径）',auto:'自动',high:'高',normal:'普通',low:'低',priority:'优先级',parent:'主任务',children:'子任务',dependsOn:'前置任务',related:'关联任务',linked:'被关联',blocked:'等待完成',ready:'建议确认完成',review:'验证待复核',edit:'管理与纠错',reason:'修改原因',save:'保存新版本',cancel:'取消',evidence:'进度与证据',pending:'下一步',hint:'填任务编号，多项用逗号隔开。清空编号可解除关系。',close:'确认完成任务',reopen:'填写下一步可重新打开任务',invalid:'请检查任务编号、修改原因和必填内容',changed:'版本已变化，请刷新任务列表',saved:'新版本已保存',conflict:'请检查同项目编号、循环关系及未完成的依赖'},
+  en:{create:'New task',title:'Task title',cwd:'Existing absolute project path',auto:'Auto',high:'High',normal:'Normal',low:'Low',priority:'Priority',parent:'Parent',children:'Children',dependsOn:'Prerequisites',related:'Related',linked:'Linked from',blocked:'Waiting on',ready:'Ready for confirmation',review:'Review verification',edit:'Manage & correct',reason:'Edit reason',save:'Save revision',cancel:'Cancel',evidence:'Progress and evidence',pending:'Next step',hint:'Use comma-separated task numbers. Clear a field to remove links.',close:'Confirm completion',reopen:'Enter a next step to reopen',invalid:'Check IDs, reason and required fields',changed:'Revision changed. Refresh the task list.',saved:'Revision saved',conflict:'Check project IDs, cycles and unfinished dependencies'},
+  ja:{create:'新規タスク',title:'タイトル',cwd:'プロジェクトの絶対パス',auto:'自動',high:'高',normal:'通常',low:'低',priority:'優先度',parent:'親タスク',children:'子タスク',dependsOn:'先行タスク',related:'関連タスク',linked:'参照元',blocked:'完了待ち',ready:'完了確認待ち',review:'検証結果を再確認',edit:'管理・訂正',reason:'変更理由',save:'新しい版を保存',cancel:'キャンセル',evidence:'進捗と根拠',pending:'次の作業',hint:'タスク番号をカンマで区切ります。空欄で関連を解除できます。',close:'完了を確定',reopen:'次の作業を入力すると再開します',invalid:'番号、変更理由、必須項目を確認してください',changed:'最新版を再読み込みしてください',saved:'保存しました',conflict:'同一プロジェクトの番号、循環、未完了の依存関係を確認してください'},
+};
+function relationText(p:Partial<CardRow['plan']>){
+  const l=planLabels[currentLocale];
+  const refs=(ids:number[]=[])=>ids.map(n=>'#'+n).join(', ');
+  return [p.parent?l.parent+' #'+p.parent:'',...(['children','dependsOn','related','linked'] as const)
+    .map(k=>p[k]?.length?l[k]+' '+refs(p[k]):'')].filter(Boolean).join(' · ');
+}
+function renderPlan(card:CardRow,entry:HTMLElement,summary:HTMLElement){
+  if(!card.plan)return;
+  const p=card.plan,l=planLabels[currentLocale];
+  const chip=document.createElement('span');
+  chip.className='plan-chip '+p.effectivePriority;
+  chip.textContent=l.priority+' '+l[p.effectivePriority]+(p.priority==='auto'?' · '+l.auto:'');
+  summary.append(chip);
+  if(['blocked','review','ready'].includes(p.completion)){
+    const mark=document.createElement('span');
+    mark.className='plan-chip '+p.completion;
+    mark.textContent=p.blockedBy.length?l.blocked+' '+p.blockedBy.map(n=>'#'+n).join(', '):p.completion==='ready'?l.ready:l.review;
+    summary.append(mark);
+  }
+  const relations=relationText(p);
+  if(relations){
+    const text=document.createElement('p');
+    text.textContent=relations;
+    entry.append(text);
+  }
+}
+function taskEditor(card:CardRow|undefined,entry:HTMLElement){
+  if(card&&!card.plan)return;
+  const p=card?.plan??{priority:'auto',parent:null,dependsOn:[],related:[],blockedBy:[]};
+  const button=card?document.createElement('button'):$('taskCreate') as HTMLButtonElement;
+  if(card){
+    button.type='button';button.textContent=planLabels[currentLocale].edit;button.className='plan-edit';
+    entry.querySelector('.card-buttons')!.append(button);
+  }
+  button.onclick=async()=>{
+    button.disabled=true;
+    const l=planLabels[currentLocale];
+    try{
+      const latest=card?(await callAction('cardEvents',{source:card.source})).events[0]:{evidence:'',pending:''};
+      if(card&&latest?.revision!==card.revision)throw new Error(l.changed);
+      const box=document.createElement('div');box.className='plan-editor';
+      const field=<T extends HTMLElement>(name:string,element:T,value:string,wide=false)=>{
+        const label=document.createElement('label');label.textContent=name;
+        if(wide)label.className='plan-wide';
+        if(element instanceof HTMLInputElement||element instanceof HTMLTextAreaElement)element.value=value;
+        if(element instanceof HTMLInputElement && !element.hasAttribute('type'))element.type='text';
+        label.append(element);box.append(label);return element;
+      };
+      const input=(label:string,val:string)=>field(label,document.createElement('input'),val);
+      const title=card?undefined:field(l.title,document.createElement('input'),'',true);
+      if(title)title.maxLength=200;
+      const cwd=card?undefined:field(l.cwd,document.createElement('input'),'',true);
+      const priority=field(l.priority,document.createElement('select'),'');
+      for(const key of ['auto','high','normal','low'] as const)priority.add(new Option(l[key],key));
+      priority.value=p.priority;
+      const parent=input(l.parent,p.parent?String(p.parent):'');
+      const deps=input(l.dependsOn,p.dependsOn.join(', ')),related=input(l.related,p.related.join(', '));
+      const hint=document.createElement('small');hint.textContent=l.hint;hint.className='plan-wide';box.append(hint);
+      const evidence=field(l.evidence,document.createElement('textarea'),latest.evidence,true);
+      const pending=field(!card||card.pending?l.pending:l.reopen,document.createElement('textarea'),latest.pending,true);
+      const close=document.createElement('input');close.type='checkbox';
+      if(card?.pending){
+        field(l.close,close,'',true);
+        close.disabled=!!p.blockedBy.length;
+        close.onchange=()=>{pending.disabled=close.checked;};
+      }
+      const reason=card?field(l.reason,document.createElement('input'),'',true):undefined;
+      if(reason){reason.maxLength=500;reason.required=true;}
+      const save=document.createElement('button'),cancel=document.createElement('button');
+      save.type=cancel.type='button';save.className='primary';save.textContent=card?l.save:l.create;cancel.textContent=l.cancel;
+      cancel.onclick=()=>{box.remove();button.disabled=false;};
+      const ids=(value:string)=>{
+        if(!value.trim())return [];
+        const list=value.trim().split(/[,，、\s]+/).map(v=>Number(v.replace(/^#/,'')));
+        if(list.length>40||list.some(n=>!Number.isSafeInteger(n)||n<1))throw new Error(l.invalid);
+        return list;
+      };
+      const error=document.createElement('small');error.className='plan-wide';error.setAttribute('role','alert');
+      save.onclick=async()=>{
+        try{
+          const parents=ids(parent.value);
+          if(parents.length>1||!evidence.value.trim()||((!card||card.pending)&&!pending.value.trim()&&!close.checked)
+            ||(card?!reason?.value.trim():!title?.value.trim()||!cwd?.value.trim()))throw new Error(l.invalid);
+          save.disabled=cancel.disabled=true;
+          const values={evidence:evidence.value,pending:close.checked?'':pending.value,
+            plan:{priority:priority.value,parent:parents[0]??null,dependsOn:ids(deps.value),related:ids(related.value)}};
+          const result=card?await callAction('taskEdit',{...values,source:card.source,revision:card.revision,reason:reason?.value}):
+            await callAction('taskCreate',{...values,cwd:cwd?.value,title:title?.value});
+          if(!card){
+            stage='active';pageOffset=0;($('taskSearch') as HTMLInputElement).value='';
+            box.remove();button.disabled=false;
+          }else if(close.checked||(!card.pending&&pending.value.trim())){
+            stage=close.checked?'completed':'active';pageOffset=0;
+          }
+          await loadCards();void dash.load();
+          showToast(result.notePending?cardLabels[currentLocale][15]:l.saved,result.notePending?'info':'ok');
+        }catch(err){
+          const message=err instanceof Error?err.message:String(err);
+          error.textContent=/changed/i.test(message)?l.changed:/prerequisite|dependency|same project/i.test(message)?l.conflict:message;
+          save.disabled=cancel.disabled=false;
+        }
+      };
+      box.append(error,save,cancel);entry.append(box);(title??priority).focus();
+    }catch(err){showToast(formatActionError(err),'err');button.disabled=false;}
+  };
+}
+
 function renderCards(cards: CardRow[]) {
   const box = $('taskCards');
   const labels = {
@@ -434,28 +560,32 @@ function renderCards(cards: CardRow[]) {
     entry.dataset.card = card.card;
     entry.open = expanded.has(card.card);
     const summary = document.createElement('summary');
-    summary.textContent = card.title;
+    summary.textContent = '#'+card.source+' · '+card.title;
     const status = document.createElement('span');
     status.className = 'task-stage';
     status.textContent = card.pending ? labels[2]+' · '+card.pending : labels[1];
     if(card.notePending)status.textContent+=' · '+cardLabels[currentLocale][15]+' '+card.notePending;
+    renderPlan(card,entry,summary);
     summary.append(status);
-    entry.append(summary);
+    entry.prepend(summary);
     const clients = [...new Set([card.origin, ...(card.participants || '').split(',').filter(Boolean)])].join(' → ');
     for (const text of [labels[3]+' · '+card.evidence, labels[4]+' · '+card.cwd, labels[5]+' · '+clients, '#'+card.source+' · '+card.card+' · r'+card.revision+' · '+new Date(card.updated).toLocaleString(currentLocale)]) {
       const line = document.createElement('p'); line.textContent = text; entry.append(line);
     }
     cardActions(card,entry);
+    taskEditor(card,entry);
     box.append(entry);
   }
 }
 function renderState(state: UiState): void {
   void loadCards();
+  if(!$('sec-lessons').hidden)void lessons.load();
+  if(!$('sec-identities').hidden)void catalog.load();
   currentState = state;
   $('loadFailure').hidden=true;
   release.firstRun(!state.configExists||!Object.values(state.taskCounts??{}).some(n=>n>0));
   void dash.load();
-  $('versionFoot').textContent='v'+(state.version||'0.4.0');
+  $('versionFoot').textContent='v'+(state.version||'0.4.1');
   input('recallLimit').value=String(state.config.search?.defaultLimit??10);
   input('recallChars').value=String(state.config.search?.maxCharsPerItem??600);
   input('compactRecall').checked=Boolean(state.config.search?.compactRecall);
@@ -646,7 +776,15 @@ function bindSecretSaver(
         showToast(`${dict.msgEnterSecretPrefix}${label}`, 'err');
         return;
       }
+      if(inputId==='s3SecretValue'&&!parseS3Credentials(secretVal)){
+        showToast(dict.hintS3Secret,'err');
+        return;
+      }
       const res = await callAction('saveSecret', { name: resolveSecretName(), value: secretVal });
+      if(!res.ok){
+        showToast(res.message||dict.toastOpErr,'err');
+        return;
+      }
       input(inputId).value = '';
       renderState(res as UiState);
       showToast(`${label}${dict.msgSecretSavedSuffix}`, 'ok');
@@ -799,6 +937,8 @@ function initPanels(){
     const advanced=['sec-vault','sec-cloud','sec-archive','sec-update'].includes(chosen);
     document.body.dataset.section=chosen;
     if(chosen==='sec-tasks'&&currentState)void loadCards();
+    if(chosen==='sec-identities'&&currentState)void catalog.load();
+    if(chosen==='sec-lessons'&&currentState)void lessons.load();
     if((chosen==='sec-chain'||chosen==='sec-overview')&&currentState)void dash.load();
     if(advanced&&!$(chosen).querySelector('.backAdvanced')){
       const back=document.createElement('a');back.href='#sec-advanced';back.className='backAdvanced';
@@ -1041,7 +1181,7 @@ async function init(): Promise<void> {
   applyLocale(currentLocale);
 
   if (isMcpApp) {
-    mcpApp = new App({ name: 'CrossMem Settings', version: '0.4.0' }, {});
+    mcpApp = new App({ name: 'CrossMem Settings', version: '0.4.1' }, {});
     mcpApp.ontoolresult = (result: any) => {
       if (result?.structuredContent?.config) {
         renderState(result.structuredContent as UiState);

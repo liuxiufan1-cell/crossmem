@@ -2,7 +2,7 @@
 
 # Google Drive
 
-**CrossMem v0.4.0**　·　Optional integrations　·　[Documentation](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [Console](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　Optional integrations　·　[Documentation](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [Console](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |

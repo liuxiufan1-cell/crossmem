@@ -1,4 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import {proposeLesson,proposalInput,reviewPage} from '../../knowledge/lessons.js';
 import { z } from 'zod';
 import type { CrossmemConfig } from '../../config/schema.js';
 import { generateReviewQuiz, ingestKnowledgeNote, verifyKnowledgeNote } from '../../knowledge/service.js';
@@ -8,6 +9,27 @@ import { listVaultNotes, readVaultNote, writeVaultNote } from '../../storage/vau
 import { errorResult, READ_ONLY_ANNOTATIONS, textResult, WRITE_ANNOTATIONS } from '../helpers.js';
 
 export function registerKnowledgeTools(server: McpServer, config: CrossmemConfig): void {
+  server.registerTool('knowledge_propose',{
+    description:'For a durable, nontrivial lesson from an existing task, propose a concise synthesis with a verbatim quote from its current evidence. Include conditions, failed attempts and test results when known. Never certify, invent evidence or submit secrets. Human review required.',
+    annotations:WRITE_ANNOTATIONS,inputSchema:proposalInput.shape,
+  },async input=>{
+    try{return textResult(JSON.stringify(proposeLesson(config,input)));}
+    catch(err){return errorResult((err as Error).message);}
+  });
+  server.registerTool('knowledge_candidates',{
+    description:'Read local knowledge proposals for review only. These are not reliable facts. Search by title or #source before proposing a duplicate.',
+    annotations:READ_ONLY_ANNOTATIONS,
+    inputSchema:{query:z.string().max(160).default(''),offset:z.number().int().nonnegative().default(0),
+      limit:z.number().int().min(1).max(10).default(3)},
+  },async ({query,offset,limit})=>{
+    try{
+      const data=reviewPage(config,'pending',offset,limit,query);
+      return textResult(JSON.stringify({total:data.total,categories:data.categories,items:data.items.map(item=>({
+        id:item.id,lesson:item.lesson,sources:item.refs.map(r=>[r.source,r.revision]),
+        related:item.related.map(r=>({match:r.match,title:r.lesson.title,status:r.status})),existing:item.existing
+      }))}));
+    }catch(err){return errorResult((err as Error).message);}
+  });
   server.registerTool(
     'list_notes',
     {
@@ -46,12 +68,13 @@ export function registerKnowledgeTools(server: McpServer, config: CrossmemConfig
         if(limit!==undefined||offset){
           const size=limit??1200;
           const content=redactCredentials(note.doc.content);
-          return textResult(JSON.stringify({path:note.relPath,title:redactCredentials(note.doc.title),
+          return textResult(JSON.stringify({path:note.relPath,globalId:note.globalId,title:redactCredentials(note.doc.title),
             evidenceStatus:note.evidenceStatus,offset,content:content.slice(offset,offset+size),
             nextOffset:offset+size<content.length?offset+size:null}));
         }
         return textResult({
           id: note.id,
+          globalId:note.globalId,
           path: note.relPath,
           title: note.doc.title,
           evidenceStatus: note.evidenceStatus,

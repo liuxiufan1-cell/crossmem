@@ -42,4 +42,4 @@ MiniLM · E5 Base · BGE-M3  |  `npm run update`
 
 **介面語言** · English · 简体中文 · 日本語
 
-[v0.4.0](https://github.com/liuxiufan1-cell/crossmem/releases/tag/v0.4.0) · [MCP](../../README.md#tools) · [MIT](../../LICENSE)
+[v0.4.1](https://github.com/liuxiufan1-cell/crossmem/releases/tag/v0.4.1) · [MCP](../../README.md#tools) · [MIT](../../LICENSE)

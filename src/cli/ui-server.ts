@@ -5,6 +5,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { development } from '../config/loader.js';
 import { loadUiHtml } from '../mcp/tools/ui-tools.js';
 import { handleUiAction, type UiActionName } from '../ui/service.js';
 
@@ -25,7 +26,7 @@ export interface RunningUiServer {
 }
 
 const VALID_ACTIONS = new Set<UiActionName>([
-  'taskLookup', 'dashboard', 'outcomeText', 'cardPage', 'cardEvents', 'saveOutcome', 'modelStatus', 'modelInstall', 'modelPause', 'modelRemove', 'getState',
+  'taskLookup', 'dashboard', 'outcomeText', 'cardPage', 'cardEvents', 'identity', 'lessonPage', 'lessonReview', 'lessonCapture', 'lessonRetry', 'taskCreate', 'taskEdit', 'saveOutcome', 'modelStatus', 'modelInstall', 'modelPause', 'modelRemove', 'getState',
   'saveConfig',
   'saveSecret',
   'rebuildIndex',
@@ -185,7 +186,7 @@ function isMainModule(): boolean {
 
 if (isMainModule()) {
   const argv = process.argv.slice(2);
-  let port = 3789;
+  let port = development ? 3790 : 3789;
   let openBrowser = true;
   let configPath: string | undefined;
 

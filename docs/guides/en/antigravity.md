@@ -2,7 +2,7 @@
 
 # Antigravity
 
-**CrossMem v0.4.0**　·　AI clients　·　[Documentation](https://antigravity.google/docs/mcp) · [Download](https://antigravity.google/download)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　AI clients　·　[Documentation](https://antigravity.google/docs/mcp) · [Download](https://antigravity.google/download)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |

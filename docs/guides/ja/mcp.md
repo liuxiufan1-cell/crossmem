@@ -2,7 +2,7 @@
 
 # MCP 対応クライアントと Hermes Agent
 
-**CrossMem v0.4.0**　·　AI クライアント　·　[公式ドキュメント](https://modelcontextprotocol.io/docs/learn/architecture) · [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports) · [Hermes Agent](https://hermesagent.com/docs/user-guide/features/mcp)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　AI クライアント　·　[公式ドキュメント](https://modelcontextprotocol.io/docs/learn/architecture) · [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports) · [Hermes Agent](https://hermesagent.com/docs/user-guide/features/mcp)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |

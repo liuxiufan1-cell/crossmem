@@ -2,7 +2,7 @@
 
 # BGE-M3
 
-**CrossMem v0.4.0**　·　Local retrieval models　·　[ModelScope](https://modelscope.cn/models/Xenova/bge-m3) · [Hugging Face](https://huggingface.co/Xenova/bge-m3) · [Model card](https://huggingface.co/BAAI/bge-m3)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　Local retrieval models　·　[ModelScope](https://modelscope.cn/models/Xenova/bge-m3) · [Hugging Face](https://huggingface.co/Xenova/bge-m3) · [Model card](https://huggingface.co/BAAI/bge-m3)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 Choose this tier to compare evidence across revisions. Test your own examples, as a larger model may not improve every language.
 
-> One-click model setup in v0.4.0 runs on Windows x64 CPUs. A dedicated GPU is optional. Basic search is available on macOS and Linux.
+> One-click model setup in v0.4.1 runs on Windows x64 CPUs. A dedicated GPU is optional. Basic search is available on macOS and Linux.
 
 | Model | Model files | Suggested RAM | Suggested free disk |
 | --- | ---: | ---: | ---: |

@@ -74,7 +74,7 @@ export interface ApplyUpdateResult {
 }
 
 const DEFAULT_REPO = 'liuxiufan1-cell/crossmem';
-const FALLBACK_VERSION = '0.4.0';
+const FALLBACK_VERSION = '0.4.1';
 
 /** Resolve the CrossMem repository root directory containing package.json. */
 export function resolveRepoDir(repoDir?: string): string {
@@ -248,6 +248,11 @@ async function fetchJsonWithTimeout(
 export async function checkForUpdate(options: CheckUpdateOptions): Promise<CheckUpdateResult> {
   const repoDir = resolveRepoDir(options.repoDir);
   const currentVersion = readPackageVersion(repoDir);
+  if (existsSync(join(repoDir,'.crossmem','development.json'))) {
+    const info = inspectGitRepo(repoDir);
+    return {ok:false,currentVersion,updateAvailable:false,fromCache:false,gitRepo:info.isGitRepo,
+      workingTreeClean:info.workingTreeClean,error:'Development checkout: online updates disabled.'};
+  }
   const repo = (options.repo || DEFAULT_REPO).trim();
   const intervalHours = options.checkIntervalHours ?? 24;
   const timeoutMs = options.timeoutMs ?? 4000;
@@ -395,6 +400,10 @@ function runNpmCommand(repoDir: string, args: string[]): { ok: boolean; output: 
 export async function applyUpdate(options: ApplyUpdateOptions): Promise<ApplyUpdateResult> {
   const repoDir = resolveRepoDir(options.repoDir);
   const previousVersion = readPackageVersion(repoDir);
+  if (existsSync(join(repoDir,'.crossmem','development.json'))) {
+    return {ok:false,updated:false,previousVersion,newVersion:previousVersion,
+      reason:'development_mode',message:'Development checkout: online updates disabled.'};
+  }
   let gitDir: string;
   try {
     gitDir = runGit(repoDir, ['rev-parse', '--absolute-git-dir']);

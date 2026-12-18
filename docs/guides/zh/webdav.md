@@ -2,7 +2,7 @@
 
 # WebDAV
 
-**CrossMem v0.4.0**　·　可选集成　·　[RFC 4918](https://www.rfc-editor.org/rfc/rfc4918)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　可选集成　·　[RFC 4918](https://www.rfc-editor.org/rfc/rfc4918)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |

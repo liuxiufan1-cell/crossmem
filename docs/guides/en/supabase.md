@@ -2,7 +2,7 @@
 
 # Supabase
 
-**CrossMem v0.4.0**　·　Optional integrations　·　[Documentation](https://supabase.com/docs/guides/database/overview) · [Console](https://supabase.com/dashboard) · [Reference](https://supabase.com/docs/guides/database/functions)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　Optional integrations　·　[Documentation](https://supabase.com/docs/guides/database/overview) · [Console](https://supabase.com/dashboard) · [Reference](https://supabase.com/docs/guides/database/functions)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 Search and sync individual knowledge cards on demand. You can start in local mode.
 
-> **An existing compatible gateway is required.** A project maintainer must deploy a compatible `pks_gateway` after creating the Supabase project. v0.4.0 ships without database bootstrap SQL. Leave this off if the gateway is unavailable. Notes and tasks still work locally.
+> **An existing compatible gateway is required.** A project maintainer must deploy a compatible `pks_gateway` after creating the Supabase project. v0.4.1 ships without database bootstrap SQL. Leave this off if the gateway is unavailable. Notes and tasks still work locally.
 
 ## Step by step
 

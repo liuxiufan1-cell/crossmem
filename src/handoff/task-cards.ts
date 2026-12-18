@@ -1,4 +1,5 @@
 import { existsSync, realpathSync, statSync } from 'node:fs';
+import { autoPriority,checkPlan,hasPlans,planGraph,planSchema,planView,type PlanInput } from './task-plan.js';
 import { taskFilter } from './task-match.js';
 import { join, isAbsolute, basename } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -29,6 +30,7 @@ function openTasks(state: string) {
     CREATE TABLE IF NOT EXISTS task_note_queue(
       source INTEGER NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(source,revision),
       FOREIGN KEY(source,revision) REFERENCES task_events(source,revision));`);
+  db.exec(planSchema);
   return db;
 }
 // Only previews are shortened. The journal retains the redacted text.
@@ -43,8 +45,8 @@ function compact(row:Record<string,SQLOutputValue>) {
   row.pending=preview(String(row.pending));
   return row;
 }
-export function checkpoint(state: string, who: string, cwd: string, title: string, evidence: string, next: string) {
-  const origin = knownClient(who);
+export function checkpoint(state: string, who: string, cwd: string, title: string, evidence: string, next: string, plan?:PlanInput) {
+  const origin = who==='settings'?who:knownClient(who);
   const root = projectDir(cwd);
   const now = new Date().toISOString();
   title=redactCredentials(title).trim();
@@ -54,8 +56,11 @@ export function checkpoint(state: string, who: string, cwd: string, title: strin
   const db=openTasks(state);
   try {
     db.exec('BEGIN IMMEDIATE');
-    const same=db.prepare('SELECT source FROM task_origins WHERE cwd=? AND title=? AND pending=? AND evidence=? LIMIT 1')
-      .get(root,title,next,evidence);
+    // Identical steps can belong to different parents. Use the original parent for retries.
+    const parent=plan?.parent??null;
+    const scope=" AND (SELECT json_extract(plan,'$.parent') FROM task_plans WHERE source=o.source AND revision=0) IS ?";
+    const same=db.prepare('SELECT source FROM task_origins o WHERE cwd=? AND title=? AND pending=? AND evidence=?'+scope+' LIMIT 1')
+      .get(root,title,next,evidence,parent);
     if(same) {
       db.exec('COMMIT');
       return {source:Number(same.source)};
@@ -64,12 +69,12 @@ export function checkpoint(state: string, who: string, cwd: string, title: strin
     const initial=db.prepare(`SELECT o.source,o.pending FROM task_origins o
       JOIN task_events e ON e.source=o.source AND e.revision=0
       WHERE o.cwd=? AND o.title=? AND e.evidence=? AND e.pending=?
-      ORDER BY o.source DESC LIMIT 1`).get(root,title,evidence,next);
+      ${scope} ORDER BY o.source DESC LIMIT 1`).get(root,title,evidence,next,parent);
     if(initial?.pending){
       db.exec('COMMIT');
       return {source:Number(initial.source)};
     }
-    const original=JSON.stringify([root,title,evidence,next]);
+    const original=JSON.stringify(parent?[root,title,evidence,next,parent]:[root,title,evidence,next]);
     const key=initial?JSON.stringify([original,Number(initial.source)]):original;
     const memory=saveExplicitMemory(state,{client:origin,cwd:root,title,
       summary:preview(evidence,230)+' | '+preview(next,180),sourceKey:key},db);
@@ -80,20 +85,40 @@ export function checkpoint(state: string, who: string, cwd: string, title: strin
       .run(source,root,origin,title,evidence,next,now,randomUUID());
     if(created.changes)db.prepare('INSERT INTO task_events VALUES(?,?,?,?,?,?,?)')
       .run(source,0,origin,'initial',evidence,next,now);
+    if(created.changes && plan){
+      const checked=checkPlan(db,root,source,true,plan);
+      db.prepare('INSERT INTO task_plans VALUES(?,?,?,?,?)').run(source,0,JSON.stringify(checked),'',0);
+    }
     db.exec('COMMIT');
     return {source};
   } finally {db.close();}
 }
-export function taskView(state: string, source: number, full=false) {
-  if (!existsSync(database(state))) return null;
-  const db = new DatabaseSync(database(state), {readOnly:true});
-  try {
-    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='task_origins'").get()) return null;
-    const row=db.prepare('SELECT * FROM task_origins WHERE source=?').get(source);
+function currentRow(db:DatabaseSync,source:number){
+  const row=db.prepare('SELECT * FROM task_origins WHERE source=?').get(source);
+  if(row)row.card??='local-'+source;
+  return row;
+}
+
+export function taskView(state:string,source:number,full=false){
+  const db=readTasks(state);
+  if(!db)return null;
+  try{
+    db.exec('BEGIN');
+    const row=currentRow(db,source);
     if(!row)return null;
-    row.card ??= 'local-'+source;
-    return full ? row : compact(row);
-  } finally { db.close(); }
+    const plan=planView(planGraph(db,String(row.cwd)),source,String(row.title),String(row.pending),String(row.evidence));
+    return Object.assign(full?row:compact(row),{plan});
+  }finally{db.close();}
+}
+
+// During short follow-up matching only load the graph for the selected card.
+export function taskPreview(state:string,source:number){
+  const db=readTasks(state);
+  if(!db)return null;
+  try{
+    const row=currentRow(db,source);
+    return row?compact(row):null;
+  }finally{db.close();}
 }
 export const stages = ['active', 'sleeping', 'completed', 'archived'] as const;
 export type Stage = typeof stages[number];
@@ -131,11 +156,14 @@ export function matchingTasks(state:string,query:string) {
   } finally {db.close();}
 }
 
-export function openSources(state: string, cwd: string) {
+export function openSources(state:string,cwd?:string,fullPending=false) {
   const db = readTasks(state);
   if (!db) return [];
   try {
-    return db.prepare("SELECT source FROM task_origins WHERE cwd=? AND pending<>''").all(projectDir(cwd));
+    const scope=cwd?' AND cwd=?':'';
+    const pending=fullPending?'pending':'substr(pending,1,100)';
+    return db.prepare("SELECT source,cwd,title,revision,"+pending+" AS pending FROM task_origins WHERE pending<>''"+scope+" ORDER BY updated DESC,source DESC")
+      .all(...(cwd?[projectDir(cwd)]:[]));
   } finally { db.close(); }
 }
 
@@ -143,10 +171,22 @@ export function history(state: string, source: number) {
   const db = readTasks(state);
   if (!db) return [];
   try {
-    return db.prepare(`SELECT revision,client,updated,evidence,pending FROM task_events WHERE source=?
+    const edits=hasPlans(db)?db.prepare('SELECT * FROM task_plans WHERE source=?').all(source):[];
+    const changes=new Map(edits.map(e=>[e.revision,e]));
+    const events=db.prepare(`SELECT revision,client,updated,evidence,pending FROM task_events WHERE source=?
       UNION ALL SELECT revision,origin,updated,evidence,pending FROM task_origins o WHERE source=?
         AND NOT EXISTS (SELECT 1 FROM task_events WHERE source=o.source AND revision=o.revision)
       ORDER BY revision DESC`).all(source,source);
+    let firstClosed:number|undefined;
+    for(const e of [...events].reverse()){
+      const change=changes.get(e.revision);
+      if(change)Object.assign(e,{plan:change.plan,reason:change.reason,corrected:change.corrected});
+      if(!e.pending){
+        firstClosed??=Number(e.revision);
+        if(e.revision!==firstClosed)e.reclosed=1;
+      }
+    }
+    return events;
   } finally { db.close(); }
 }
 
@@ -159,7 +199,7 @@ export function cardPage(state:string, stage:'all'|Stage='all', offset=0, limit=
     const now=Date.now();
     const search=query.trim().toLowerCase();
     db.exec('BEGIN');
-    const rows=db.prepare(`SELECT source,substr(pending,1,1) AS unfinished,updated FROM task_origins o
+    const rows=db.prepare(`SELECT source,substr(pending,1,1) AS unfinished,updated,title,substr(pending,1,400) AS hint FROM task_origins o
       WHERE ?='' OR cast(source as text)=? OR instr(lower(title || ' ' || cwd || ' ' || coalesce(card,'local-'||source) || ' ' || evidence || ' ' || pending),?)>0
         OR EXISTS(SELECT 1 FROM task_events e WHERE e.source=o.source AND instr(lower(e.evidence||' '||e.pending),?)>0)
       ORDER BY (pending<>'') DESC,updated DESC,source DESC`).all(search,search.replace(/^#/,''),search,search);
@@ -168,6 +208,15 @@ export function cardPage(state:string, stage:'all'|Stage='all', offset=0, limit=
       counts[current]++;
       return stage==='all'||current===stage;
     });
+    const graph=planGraph(db);
+    const rank={high:0,normal:1,low:2};
+    const order=(r:typeof rows[number])=>{
+      if(!r.unfinished)return 3;
+      const priority=graph.get(Number(r.source))!.plan.priority;
+      return rank[priority==='auto'?autoPriority(r.hint+'\n'+r.title):priority];
+    };
+    const ranks=new Map(filtered.map(row=>[row.source,order(row)]));
+    filtered.sort((a,b)=>ranks.get(a.source)!-ranks.get(b.source)!);
     const total=filtered.length;
     const start=offset>=0 && offset<total ? offset : 0;
     const select=db.prepare(`SELECT o.*, (SELECT group_concat(client, ',') FROM
@@ -178,7 +227,9 @@ export function cardPage(state:string, stage:'all'|Stage='all', offset=0, limit=
     const cards=filtered.slice(start,start+limit).map(row=>{
       const card=select.get(row.source)!;
       card.card ??= 'local-'+Number(row.source);
-      return {...compact(card),notePending:Number(queued?.get(row.source)?.n??0),stage:taskStage(String(card.pending),String(card.updated),now)} as Record<string,any>;
+      const plan=planView(graph,Number(card.source),String(card.title),String(card.pending),String(card.evidence));
+      const reclosed=!card.pending && !!db.prepare("SELECT 1 FROM task_events WHERE source=? AND revision<? AND pending=''").get(card.source,card.revision);
+      return {...compact(card),plan,reclosed,notePending:Number(queued?.get(row.source)?.n??0),stage:taskStage(String(card.pending),String(card.updated),now)} as Record<string,any>;
     });
     return {cards,counts,total,offset:start};
   } finally {db.close();}
@@ -187,8 +238,11 @@ export function cardPage(state:string, stage:'all'|Stage='all', offset=0, limit=
 export function listCards(state:string) {
   return cardPage(state,'all',0,100).cards;
 }
-export function recordWork(state: string, who: string, cwd: string, source: number, revision: number, evidence: string, next: string) {
-  const client = knownClient(who);
+export type TaskEdit={plan?:PlanInput;reason:string};
+export function recordWork(state: string, who: string, cwd: string, source: number, revision: number, evidence: string, next: string, edit?:TaskEdit) {
+  const client = edit && who==='settings' ? who : knownClient(who);
+  const reason=edit?redactCredentials(edit.reason).trim():'';
+  if(edit&&!reason)throw new Error('Supply an edit reason.');
   const actual = projectDir(cwd);
   if(typeof next!=='string')throw new Error('Explicit pending text required.');
   evidence=redactCredentials(evidence).trim(); next=redactCredentials(next).trim();
@@ -198,13 +252,18 @@ export function recordWork(state: string, who: string, cwd: string, source: numb
     db.exec('BEGIN IMMEDIATE');
     const row=db.prepare('SELECT * FROM task_origins WHERE source=?').get(source);
     if (!row || actual !== projectDir(String(row.cwd))) throw new Error('Execution directory does not match checkpoint.');
-    const key=createHash('sha256').update(JSON.stringify([revision,evidence,next])).digest('hex');
+    const key=createHash('sha256').update(JSON.stringify(edit?[revision,evidence,next,edit.plan,reason]:[revision,evidence,next])).digest('hex');
     const duplicate=db.prepare('SELECT revision FROM task_events WHERE source=? AND client=? AND event_key=?').get(source,client,key);
-    if (duplicate || (Number(row.revision)>0 && row.evidence===evidence && row.pending===next && revision===row.revision)) {
+    if (duplicate || (!edit && Number(row.revision)>0 && row.evidence===evidence && row.pending===next && revision===row.revision)) {
       db.exec('COMMIT');
       return {source,card:row.card ?? "local-"+source,revision:duplicate?.revision??row.revision,replayed:true};
     }
-    if (!row.pending || revision !== row.revision) throw new Error('Task already finished or changed. Read the latest checkpoint.');
+    if ((!row.pending && !edit) || revision !== row.revision) throw new Error('Task already finished or changed. Read the latest checkpoint.');
+    if(edit || !next){
+      const plan=checkPlan(db,actual,source,!!next,edit?.plan);
+      if(edit)db.prepare('INSERT INTO task_plans VALUES(?,?,?,?,?)').run(source,revision+1,JSON.stringify(plan),reason,
+        Number(row.evidence!==evidence||row.pending!==next));
+    }
     const card=row.card ?? 'local-'+source;
     const now=new Date().toISOString();
     if (revision===0) {

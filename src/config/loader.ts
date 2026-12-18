@@ -15,6 +15,26 @@ const PKG_ROOT = existsSync(join(HERE, '../../presets'))
   ? resolve(HERE, '../..')
   : resolve(HERE, '../../..');
 
+// Only local development checkouts have this ignored marker.
+const marker = join(PKG_ROOT, '.crossmem', 'development.json');
+export const development: {configPath:string; vaultDir:string; stateDir:string; partition:string} | undefined =
+  existsSync(marker) ? JSON.parse(readFileSync(marker, 'utf8')) : undefined;
+
+export function checkDevelopmentConfig(file: string, config: CrossmemConfig) {
+  if (!development) return;
+  const dev = development;
+  const same = (a:string,b:string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+  if (!same(file,dev.configPath)) {
+    if (same(config.vaultDir,dev.vaultDir)) throw new Error('Use the Dev configuration for the shared vault.');
+    return;
+  }
+  if (!same(config.vaultDir,dev.vaultDir) || !same(config.stateDir,dev.stateDir) ||
+      config.update.enabled || config.update.autoApply || config.cloud.enabled || config.coldArchive.enabled || config.archiveDir ||
+      Object.values(config.layout).some(dir=>!dir.startsWith(dev.partition+'/') || dir.includes('..') || dir.includes('\\'))) {
+    throw new Error('Dev uses fixed local storage and a dedicated vault partition. Cloud and updates are disabled.');
+  }
+}
+
 export function loadPreset(presetName: string): PresetDefinition {
   const safeName = /^[a-z0-9-]+$/i.test(presetName) ? presetName : 'default';
   const candidate = join(PKG_ROOT, 'presets', `${safeName}.json`);
@@ -31,6 +51,7 @@ function configuredPath(homeDir: string, repoDir: string): string | undefined {
   if (process.env.CROSSMEM_CONFIG?.trim()) {
     return resolve(process.env.CROSSMEM_CONFIG.trim());
   }
+  if (development && resolve(repoDir) === PKG_ROOT && resolve(homeDir) === resolve(homedir())) return development.configPath;
   const root = join(homeDir, '.crossmem');
   const legacy = join(root, 'config.json');
   if (existsSync(legacy)) return legacy;
@@ -89,5 +110,7 @@ export function loadConfig(configPath?: string): CrossmemConfig {
     return buildConfig();
   }
   const raw = JSON.parse(readFileSync(target, 'utf8')) as Partial<CrossmemConfigInput>;
-  return buildConfig(raw);
+  const config = buildConfig(raw);
+  checkDevelopmentConfig(target, config);
+  return config;
 }

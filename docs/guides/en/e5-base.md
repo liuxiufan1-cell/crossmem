@@ -2,7 +2,7 @@
 
 # E5 Base
 
-**CrossMem v0.4.0**　·　Local retrieval models　·　[ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [Model card](https://huggingface.co/intfloat/multilingual-e5-base)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　Local retrieval models　·　[ModelScope](https://modelscope.cn/models/Xenova/multilingual-e5-base) · [Hugging Face](https://huggingface.co/Xenova/multilingual-e5-base) · [Model card](https://huggingface.co/intfloat/multilingual-e5-base)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 Use this tier for notes written in another language. It can search a question in two parts.
 
-> One-click model setup in v0.4.0 runs on Windows x64 CPUs. A dedicated GPU is optional. Basic search is available on macOS and Linux.
+> One-click model setup in v0.4.1 runs on Windows x64 CPUs. A dedicated GPU is optional. Basic search is available on macOS and Linux.
 
 | Model | Model files | Suggested RAM | Suggested free disk |
 | --- | ---: | ---: | ---: |

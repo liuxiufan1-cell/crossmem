@@ -5,7 +5,7 @@ import {activateClients,configureHermes,hermesConfig,readHermes,handoffRule} fro
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { loadConfig, resolveConfigPath } from '../config/loader.js';
+import { development, loadConfig, resolveConfigPath } from '../config/loader.js';
 import { buildLocalIndex } from '../storage/index-db.js';
 
 export type ClientName = 'antigravity' | 'claude' | 'codex' | 'hermes';
@@ -180,7 +180,7 @@ function installAntigravity(
   const rule=join(pluginDir,'rules','crossmem-tasks.md');
   ensureDir(dirname(rule),dryRun,createdPaths);
   backupIfExists(rule,dryRun,backups);
-  if(!dryRun)writeFileSync(rule,handoffRule+'\n','utf8');
+  if(!dryRun)writeFileSync(rule,'---\ntrigger: always_on\n---\n'+handoffRule+'\n','utf8');
   createdPaths.push(rule);
   const srcLogo = join(repoDir, 'assets', 'logo.svg');
   const dstLogo = join(pluginDir, 'assets', 'logo.svg');
@@ -301,6 +301,18 @@ function installClaude(
               {
                 type: 'command',
                 command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client claude --event user-prompt`,
+                timeout: 15,
+              },
+            ],
+          },
+        ],
+        PostCompact: [
+          {
+            matcher: '*',
+            hooks: [
+              {
+                type: 'command',
+                command: `${nodeCmd} "${runnerJs}" --config "${configPosix}" --client claude --event post-compact`,
                 timeout: 15,
               },
             ],
@@ -429,6 +441,18 @@ function installCodex(
             ],
           },
         ],
+        PostCompact: [
+          {
+            hooks: [
+              {
+                type: 'command',
+                command: makeCmd('post-compact'),
+                commandWindows: makeCmd('post-compact', true),
+                timeout: 15,
+              },
+            ],
+          },
+        ],
         Stop: [
           {
             hooks: [
@@ -484,6 +508,9 @@ function installCodex(
 export function runSetup(options: SetupOptions = {}): SetupResult {
   const repoDir = resolve(options.repoDir ?? defaultRepoDir());
   const homeDir = resolve(options.homeDir ?? homedir());
+  if (development && !options.dryRun && homeDir === resolve(homedir())) {
+    throw new Error('Use the Stable checkout to register daily clients. For Dev tests supply an isolated homeDir.');
+  }
   const vaultDir = resolve(options.vaultDir ?? join(homeDir, '.crossmem', 'vault'));
   const stateDir = resolve(options.stateDir ?? join(homeDir, '.crossmem', 'state'));
   const configPath = resolve(options.configPath ?? join(stateDir, 'config.json'));

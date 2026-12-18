@@ -2,7 +2,7 @@
 
 # MiniLM
 
-**CrossMem v0.4.0**　·　本地检索模型　·　[ModelScope](https://modelscope.cn/models/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [Hugging Face](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [原始模型](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　本地检索模型　·　[ModelScope](https://modelscope.cn/models/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [Hugging Face](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2) · [原始模型](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 适合短笔记和资源有限的电脑。先试这一档，跨语言查询漏掉已知结果时再试 E5 Base。
 
-> v0.4.0 的一键增强检索适用于 Windows x64 CPU，无需独立显卡。macOS 和 Linux 可用基础检索。
+> v0.4.1 的一键增强检索适用于 Windows x64 CPU，无需独立显卡。macOS 和 Linux 可用基础检索。
 
 | 模型 | 模型文件 | 建议内存 | 建议空闲磁盘 |
 | --- | ---: | ---: | ---: |

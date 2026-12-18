@@ -2,7 +2,7 @@
 
 # Codex
 
-**CrossMem v0.4.0**　·　AI clients　·　[Documentation](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　AI clients　·　[Documentation](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |

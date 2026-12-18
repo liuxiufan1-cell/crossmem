@@ -2,7 +2,7 @@
 
 # Codex
 
-**CrossMem v0.4.0**　·　AI クライアント　·　[公式ドキュメント](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　AI クライアント　·　[公式ドキュメント](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |

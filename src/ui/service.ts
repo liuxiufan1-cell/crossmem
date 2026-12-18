@@ -1,3 +1,12 @@
+import {z} from 'zod';
+import {inspectCatalog,duplicatePage,foldNotes,saveAttachment,restoreAttachment} from '../storage/identity.js';
+import {refreshCatalog} from '../storage/identity-scan.js';
+import {archiveOriginal,readOriginal} from '../storage/originals.js';
+import {capacity,retention} from '../storage/capacity.js';
+import {captureLesson,reviewPage} from '../knowledge/lessons.js';
+import {decideLesson,handbookPath,retryLessons} from '../knowledge/review.js';
+import {planInput} from '../handoff/task-plan.js';
+import {editTask} from '../handoff/task-edit.js';
 import {findTask} from '../handoff/task-context.js';
 import type {RecallDetails} from '../search/retrieval-policy.js';
 import {dashboard} from './dashboard.js';
@@ -6,14 +15,15 @@ import {redactCredentials} from '../memory/store.js';
 import {activateClients} from '../cli/client-config.js';
 import {homedir} from 'node:os';
 import { componentStatus, componentAction } from '../search/component.js';
-import { retryNotes,saveOutcome,outcomePath } from '../handoff/outcome.js';
-import { cardPage, history, taskView, stages, type Stage } from '../handoff/task-cards.js';
+import { retryNotes,saveOutcome,revisionPath } from '../handoff/outcome.js';
+import { checkpoint,cardPage, history, taskView, stages, type Stage } from '../handoff/task-cards.js';
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { runDoctor as runCliDoctor, runSetup, type ClientName } from '../cli/setup.js';
-import { loadConfig, resolveConfigPath } from '../config/loader.js';
+import { development, checkDevelopmentConfig, loadConfig, resolveConfigPath } from '../config/loader.js';
 import { crossmemConfigSchema, type CrossmemConfig } from '../config/schema.js';
 import { createSecretStore } from '../config/secrets.js';
+import {requireS3Credentials} from '../config/s3-credentials.js';
 import { createCloudAdapter } from '../storage/cloud.js';
 import { createCloudDriveProvider } from '../storage/cloud-drive/factory.js';
 import { atomicWrite } from '../storage/fs-utils.js';
@@ -30,7 +40,7 @@ import {
 
 export type UiActionName =
   | 'modelStatus' | 'modelInstall' | 'modelPause' | 'modelRemove'
-  | 'taskLookup' | 'dashboard' | 'outcomeText' | 'cardPage' | 'cardEvents' | 'saveOutcome'
+  | 'taskLookup' | 'dashboard' | 'outcomeText' | 'cardPage' | 'cardEvents' | 'identity' | 'lessonPage' | 'lessonReview' | 'lessonCapture' | 'lessonRetry' | 'taskCreate' | 'taskEdit' | 'saveOutcome'
   | 'getState'
   | 'saveConfig'
   | 'saveSecret'
@@ -166,6 +176,10 @@ export async function handleUiAction(
 ): Promise<Record<string, unknown>> {
   const configPath = resolve(ctx.configPath ?? resolveConfigPath());
 
+  if (development && resolve(development.configPath) === configPath &&
+      ['applyClients','saveSecret','testCloud','testArchive','checkUpdate','applyUpdate'].includes(action)) {
+    return {ok:false, reason:'development_mode', message:'开发版已停用在线更新、云端和日常客户端接入。'};
+  }
   switch (action) {
     case 'taskLookup': {
       const {config}=readCurrentConfig(ctx.configPath);
@@ -188,7 +202,7 @@ export async function handleUiAction(
       const card=taskView(config.stateDir,source);
       const event=history(config.stateDir,source).find(e=>e.revision===revision);
       if(!card||!event)throw new Error('Unknown task revision');
-      const path=outcomePath(config,String(card.card),event.pending?revision:undefined);
+      const path=revisionPath(config,String(card.card),event);
       const note=await readVaultNote(config,path);
       if(note.meta.task_card!==card.card||Number(note.meta.task_revision)!==revision)throw new Error('Note identity mismatch');
       return {ok:true,path,content:redactCredentials(note.doc.content),status:note.evidenceStatus};
@@ -199,10 +213,53 @@ export async function handleUiAction(
       if(!stages.includes(stage))throw new Error('Invalid task filter');
       const page=cardPage(config.stateDir,stage,Math.max(0,Math.floor(Number(payload.offset)||0)),10,String(payload.query??'').slice(0,160));
       for(const card of page.cards){
-        const path=outcomePath(config,card.card,card.pending ? card.revision : undefined);
+        const path=revisionPath(config,card.card,card);
         if(existsSync(join(config.vaultDir,path)))card.note=path;
       }
       return {ok:true,...page};
+    }
+    case 'identity': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      const {op,...args}=payload;
+      switch(op){
+        case 'scan':return refreshCatalog(config);
+        case 'list':return inspectCatalog(config,args);
+        case 'duplicates':return duplicatePage(config,String(args.mode),z.number().int().nonnegative().parse(args.offset??0));
+        case 'fold':return foldNotes(config,args);
+        case 'save':return saveAttachment(config,args);
+        case 'restore':return restoreAttachment(config,args);
+        case 'original':return archiveOriginal(config,args);
+        case 'verifyOriginal':return readOriginal(config,args);
+        case 'restoreOriginal':return readOriginal(config,args,true);
+        case 'capacity':return capacity(config);
+        case 'sample':return capacity(config,true);
+        case 'retention':return retention(config,args);
+        default:throw Error('Unknown catalog action.');
+      }
+    }
+    case 'lessonPage': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      const params=z.object({status:z.enum(['pending','approved','history']).default('pending'),
+        query:z.string().max(160).default(''),offset:z.number().int().nonnegative().default(0)}).parse(payload);
+      return {ok:true,book:handbookPath(config),...reviewPage(config,params.status,params.offset,10,params.query.trim())};
+    }
+    case 'lessonReview': return decideLesson(readCurrentConfig(ctx.configPath).config,payload);
+    case 'lessonRetry': return retryLessons(readCurrentConfig(ctx.configPath).config);
+    case 'lessonCapture': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      const {source,revision}=z.object({source:z.number().int().positive(),revision:z.number().int().nonnegative()}).parse(payload);
+      if(taskView(config.stateDir,source)?.revision!==revision)throw Error('Task changed. Reload before extracting.');
+      return {ok:true,result:captureLesson(config,source,revision)??null};
+    }
+    case 'taskCreate': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      const input=z.object({cwd:z.string().trim().min(1),title:z.string().trim().min(1).max(200),
+        evidence:z.string().trim().min(1),pending:z.string().trim().min(1),plan:planInput}).strict().parse(payload);
+      return {ok:true,...checkpoint(config.stateDir,'settings',input.cwd,input.title,input.evidence,input.pending,input.plan)};
+    }
+    case 'taskEdit': {
+      const {config}=readCurrentConfig(ctx.configPath);
+      return {ok:true,...await editTask(config,'settings',payload)};
     }
     case 'cardEvents':
     case 'saveOutcome': {
@@ -212,7 +269,7 @@ export async function handleUiAction(
       if(action==='cardEvents'){
         const task=taskView(config.stateDir,source,true);
         const events=history(config.stateDir,source).map(e=>{
-          const path=outcomePath(config,String(task?.card),e.pending?Number(e.revision):undefined);
+          const path=revisionPath(config,String(task?.card),e);
           return {...e,note:existsSync(join(config.vaultDir,path))?path:undefined};
         });
         return {ok:true,title:task?.title,events};
@@ -281,6 +338,7 @@ export async function handleUiAction(
           compactRecall:typeof compactRecall==='boolean'?compactRecall:current.search.compactRecall};
       }
       const validated = crossmemConfigSchema.parse(mergedInput);
+      checkDevelopmentConfig(configPath,validated);
       mkdirSync(dirname(configPath), { recursive: true });
       mkdirSync(validated.stateDir, { recursive: true });
 
@@ -306,6 +364,7 @@ export async function handleUiAction(
         throw new Error('Both secret name and non-empty secret value are required');
       }
       const { config } = readCurrentConfig(ctx.configPath);
+      if(name===(config.coldArchive.s3?.secretName||'s3_secret'))requireS3Credentials(value);
       const secrets = createSecretStore(config.stateDir);
       await secrets.set(name, value);
       const nextState = await getUiState(ctx);

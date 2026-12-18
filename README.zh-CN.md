@@ -27,10 +27,10 @@
   </p>
   <p><em>AI 可以更换，记忆无需重来。</em></p>
   <p>
-    <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
-    <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.0/tests"><img src="https://img.shields.io/badge/Tests-91_passed-4c1" alt="v0.4.0 · 91 tests passed locally" /></a>
+    <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.1" /></a>
+    <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.1/tests"><img src="https://img.shields.io/badge/Tests-216_passed-4c1" alt="v0.4.1 · 216 tests passed locally" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16a34a" alt="License MIT" /></a>
-    <a href="#tools"><img src="https://img.shields.io/badge/MCP-30_tools-172033" alt="MCP · 30 tools" /></a>
+    <a href="#tools"><img src="https://img.shields.io/badge/MCP-34_tools-172033" alt="MCP · 34 tools" /></a>
     <a href="#start"><img src="https://img.shields.io/badge/Node.js-22.16%2B_(22.x)_%7C_24%2B-348e3a" alt="Node.js 22.16+ (22.x) or 24+" /></a>
     <a href="#start"><img src="https://img.shields.io/badge/Platform-Windows_%7C_macOS_%7C_Linux-475569" alt="Windows, macOS, Linux" /></a>
   </p>
@@ -39,7 +39,7 @@
     <a href="#界面预览">界面预览</a> |
     <a href="#核心功能">核心功能</a> |
     <a href="#一键安装">一键安装</a> |
-    <a href="#工具速查">30 个工具</a> |
+    <a href="#工具速查">34 个工具</a> |
     <a href="#排错指南">排错 FAQ</a> |
     <a href="#安全与协议">安全与协议</a>
   </p>
@@ -74,6 +74,8 @@
     <img src="docs/images/v0.4.0/overview-zh.png" width="100%" alt="CrossMem v0.4.0 概览（示例项目）" />
   </picture>
 </p>
+
+**[v0.4.1 更新说明](docs/RELEASE-v0.4.1.md#zh)** · 连续追问可复用已核对的任务摘要，普通进度可由本地钩子记录。打开「用量与节省」，按客户端查看模型用量和 CrossMem 开销。
 
 > 笔记、任务卡和会话摘要保存在本机，无需 Python 或常驻后台服务。CrossMem 支持 SQLite FTS5 全文检索和可选的本地语义模型。你也可以按需启用 Supabase 同步和网盘冷归档。
 
@@ -163,6 +165,8 @@
    - 接续前核对项目、版本和待办。遇到多张相似任务卡时，助手可以换词补查并阅读先前版本。
 7. **概览与项目时间线**
    - 按首次引导完成配置，沿时间线查看每次接续和对应的成果笔记。
+   - 接入客户端后，`Stop` 钩子按需在本机读取当前会话日志中的用量字段。用量统计只保留每日汇总和用于去重的临时指纹，缺失数据以「—」显示。
+   - 模型调用按客户端可见的响应计数，MCP 工具请求单列。去重节省量按少发的摘要文本估算。CrossMem 不联网查询余额，也不推算实际扣费。
    - 图表按每张卡各接续一次估算，比较完整历史与当前摘要的差值，未计额外工具调用、推理和回答。
 
 ### 试一次跨端接续
@@ -261,7 +265,7 @@ npm run ui
 
 ### 下载源码并选择客户端
 
-[下载源码](https://github.com/liuxiufan1-cell/crossmem/releases/download/v0.4.0/CrossMem-v0.4.0.zip) · [版本亮点](docs/RELEASE-v0.4.0.md#zh)
+[下载源码](https://github.com/liuxiufan1-cell/crossmem/releases/download/v0.4.1/CrossMem-v0.4.1.zip) · [版本亮点](docs/RELEASE-v0.4.1.md#zh)
 
 解压后进入源码目录，运行以下命令。
 
@@ -277,7 +281,9 @@ npm run ui
 
 ### 升级方式
 
-升级前请备份状态目录、笔记和未提交的修改。Git 发行版使用 `npm run update`。源码 ZIP 不带 Git 历史，请在新目录解压，复用原来的 `--vault` 和 `--state` 路径。
+升级前请备份客户端配置、状态目录、笔记和未提交的修改。Git 安装可用 `npm run update`。使用 ZIP 时，请解压到新目录，依次运行 `npm ci` 和 `npm run build`。
+
+如需更新客户端规则和钩子，请只对使用中的客户端重新运行 setup，沿用原来的 `--vault` 和 `--state` 路径。先加 `--dry-run` 预览，核对后移除该参数再执行。重启客户端，检查钩子提示，并使用相同状态目录运行 `npm run doctor`。
 
 [INSTALL_AGENT.md](docs/INSTALL_AGENT.md) · [install.ps1](install.ps1) · [install.sh](install.sh) · [config.example.json](config.example.json)
 
@@ -285,7 +291,9 @@ npm run ui
 
 <a id="tools"></a>
 
-<h2 id="工具速查">30 个内置 MCP 工具速查表</h2>
+<h2 id="工具速查">34 个内置 MCP 工具速查表</h2>
+
+总数包含 1 个仅供设置界面使用的工具 `crossmem_ui_action`。
 
 | 分类 | 工具名 | 大白话作用 |
 | --- | --- | --- |
@@ -303,6 +311,10 @@ npm run ui
 | **跨端交接** | `handoff_load` | 读取当前项目的最新接力棒 |
 | **任务与检索** | `task_list` / `task_resume` / `task_history` | 列出任务、查找未完成任务和分段阅读历史 |
 | **任务与检索** | `task_progress` | 提交实际进度，待办为空时结案 |
+| **任务与检索** | `task_edit` | 纠正任务记录、调整优先级和依赖，或填写新待办重开任务 |
+| **知识审核** | `knowledge_candidates` | 查看待审核的知识候选 |
+| **知识审核** | `knowledge_propose` | 引用当前任务版本的原文，提交可复用的经验供人工审核 |
+| **来源追溯** | `identity_lookup` | 在最近一次本地扫描结果中查找来源和版本关系 |
 | **任务与检索** | `recover_context` / `read_history_turn` | 在本机补查并分段读取历史原文 |
 | **任务与检索** | `search_legacy_history` / `check_update` | 查找已导入的旧记录，检查更新 |
 | **仅限应用** | `crossmem_ui_action` | 供内嵌设置界面调用的操作 |

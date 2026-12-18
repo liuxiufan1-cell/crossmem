@@ -27,10 +27,10 @@
   </p>
   <p><em>Switch AI assistants. Keep your memory.</em></p>
   <p>
-    <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.0" /></a>
-    <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.0/tests"><img src="https://img.shields.io/badge/Tests-91_passed-4c1" alt="v0.4.0 · 91 tests passed locally" /></a>
+    <a href="https://github.com/liuxiufan1-cell/crossmem/releases/latest"><img src="https://img.shields.io/github/v/release/liuxiufan1-cell/crossmem?label=Release&amp;color=2563eb" alt="Release v0.4.1" /></a>
+    <a href="https://github.com/liuxiufan1-cell/crossmem/tree/v0.4.1/tests"><img src="https://img.shields.io/badge/Tests-216_passed-4c1" alt="v0.4.1 · 216 tests passed locally" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-16a34a" alt="License MIT" /></a>
-    <a href="#tools"><img src="https://img.shields.io/badge/MCP-30_tools-172033" alt="MCP · 30 tools" /></a>
+    <a href="#tools"><img src="https://img.shields.io/badge/MCP-34_tools-172033" alt="MCP · 34 tools" /></a>
     <a href="#start"><img src="https://img.shields.io/badge/Node.js-22.16%2B_(22.x)_%7C_24%2B-348e3a" alt="Node.js 22.16+ (22.x) or 24+" /></a>
     <a href="#start"><img src="https://img.shields.io/badge/Platform-Windows_%7C_macOS_%7C_Linux-475569" alt="Windows, macOS, Linux" /></a>
   </p>
@@ -39,7 +39,7 @@
     <a href="#preview">Preview</a> |
     <a href="#features">Features</a> |
     <a href="#setup">Quick Setup</a> |
-    <a href="#tools">30 MCP Tools</a> |
+    <a href="#tools">34 MCP Tools</a> |
     <a href="#faq">FAQ</a> |
     <a href="#security">Security</a>
   </p>
@@ -74,6 +74,8 @@ New here? Connect one client and try a read-only query. Models, Obsidian and clo
     <img src="docs/images/v0.4.0/overview-en.png" width="100%" alt="CrossMem v0.4.0 dashboard · sample project data" />
   </picture>
 </p>
+
+**[New in v0.4.1](docs/RELEASE-v0.4.1.md#en)** · Follow-ups can reuse a verified task preview. Routine progress can be recorded locally. Open **Usage and savings** to compare model activity and CrossMem traffic by client.
 
 > Notes, task cards and conversation summaries stay on your computer. CrossMem uses SQLite FTS5 with optional local semantic search. No Python or background service is required. Supabase sync and cloud drive archiving are optional.
 
@@ -164,6 +166,8 @@ New here? Connect one client and try a read-only query. Models, Obsidian and clo
    - Check the project, version and next step before resuming. If several tasks match, the agent can search alternate terms and read earlier revisions.
 7. **Dashboard and project timeline**
    - Use the first-run guide, inspect earlier revisions and open the notes linked to each milestone.
+   - For connected sessions, the Stop hook reads available usage fields locally from the current session log. The meter stores daily counts and temporary deduplication fingerprints. Missing data appears as a dash.
+   - Model calls count visible responses. MCP requests are tracked separately. CrossMem estimates tokens saved by omitting repeated excerpts. It does not query account balances or calculate billed savings.
    - The chart estimates the context saved when each task is resumed once. It compares stored revisions with the current summary and excludes extra tool calls, reasoning and answers.
 
 ### Try a handoff
@@ -262,7 +266,7 @@ npm run ui
 
 ### Download and configure one client
 
-[Download ZIP](https://github.com/liuxiufan1-cell/crossmem/releases/download/v0.4.0/CrossMem-v0.4.0.zip) · [What’s new](docs/RELEASE-v0.4.0.md#en)
+[Download ZIP](https://github.com/liuxiufan1-cell/crossmem/releases/download/v0.4.1/CrossMem-v0.4.1.zip) · [What’s new](docs/RELEASE-v0.4.1.md#en)
 
 Open the extracted folder and run the following commands.
 
@@ -278,13 +282,17 @@ This example selects Codex only. Substitute `claude`, `antigravity`, `hermes` or
 
 ### Upgrade
 
-Back up the state directory, notes and local edits before upgrading. Git installations can use `npm run update`. For ZIP installations, extract a new directory and reuse your `--vault` and `--state` paths.
+Back up your client settings, state directory, notes and local edits. For a Git installation, run `npm run update`. For a ZIP installation, extract to a new folder, run `npm ci` and then `npm run build`.
+
+To refresh client rules and hooks, rerun setup for the clients you use. Keep your original `--vault` and `--state` paths. Add `--dry-run` first to preview changes, then repeat without it. Restart the clients, review hook prompts and run `npm run doctor` with the same state directory.
 
 [INSTALL_AGENT.md](docs/INSTALL_AGENT.md) · [install.ps1](install.ps1) · [install.sh](install.sh) · [config.example.json](config.example.json)
 
 ---
 
-<h2 id="tools">30 Built-in MCP Tools</h2>
+<h2 id="tools">34 Built-in MCP Tools</h2>
+
+The count includes one app-only tool, `crossmem_ui_action`.
 
 | Category | Tool Name | What It Does |
 | --- | --- | --- |
@@ -302,6 +310,10 @@ Back up the state directory, notes and local edits before upgrading. Git install
 | **Handoff** | `handoff_load` | Load the latest handoff for the current project |
 | **Tasks and retrieval** | `task_list` / `task_resume` / `task_history` | List tasks, locate open work and page through evidence |
 | **Tasks and retrieval** | `task_progress` | Record progress or finish with an empty pending field |
+| **Tasks and retrieval** | `task_edit` | Correct a task, change priority or dependencies, or reopen it with a new next step |
+| **Knowledge review** | `knowledge_candidates` | List pending knowledge proposals for review |
+| **Knowledge review** | `knowledge_propose` | Propose a lesson backed by a quotation from the current task revision for human review |
+| **Source tracking** | `identity_lookup` | Find source and version links in the latest local identity scan |
 | **Tasks and retrieval** | `recover_context` / `read_history_turn` | Search alternate terms and read archived turns in slices |
 | **Tasks and retrieval** | `search_legacy_history` / `check_update` | Find imported legacy records and check for updates |
 | **App only** | `crossmem_ui_action` | Settings actions for the embedded interface |

@@ -68,6 +68,11 @@ export function openMemoryDb(stateDir: string): DatabaseSync {
       created_epoch INTEGER NOT NULL,
       source_hash TEXT UNIQUE
     );
+    CREATE TABLE IF NOT EXISTS memory_origins(
+      memory_id INTEGER NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
+      client TEXT NOT NULL, session_hash TEXT NOT NULL, first_seen TEXT NOT NULL,
+      PRIMARY KEY(memory_id,client,session_hash)
+    );
     CREATE INDEX IF NOT EXISTS idx_memories_proj_epoch
       ON memories(project_key, created_epoch DESC);
     CREATE INDEX IF NOT EXISTS idx_memories_name_epoch
@@ -218,6 +223,13 @@ export function distillTurnMemory(request: string, reply: string): DistilledMemo
   return { title, summary, filesMentioned };
 }
 
+// A second client may supply the same summary. Keep its attribution even
+// when the existing source_hash prevents a second copy of the text.
+function attribute(db:DatabaseSync,hash:string,client:string,session:string|undefined,at:string){
+  db.prepare(`INSERT OR IGNORE INTO memory_origins
+    SELECT id,?,?,? FROM memories WHERE source_hash=?`).run(client,session?createHash('sha256').update(session).digest('hex'):'',at,hash);
+}
+
 export function recordTurnMemory(
   stateDir: string,
   input: {
@@ -230,7 +242,7 @@ export function recordTurnMemory(
     createdAt?: string;
     createdEpoch?: number;
   }
-): { saved: boolean; title?: string } {
+): { saved: boolean; title?: string; id?:number } {
   const distilled = distillTurnMemory(input.request, input.reply);
   if (!distilled) return { saved: false };
 
@@ -262,7 +274,8 @@ export function recordTurnMemory(
         createdEpoch,
         sourceHash
       );
-    return { saved: Number(info.changes) > 0, title: distilled.title };
+    attribute(db,sourceHash,input.client||'unknown',input.sessionId,createdAt);
+    return { saved: Number(info.changes) > 0, title: distilled.title, id:info.changes?Number(info.lastInsertRowid):undefined };
   } finally {
     db.close();
   }
@@ -317,7 +330,8 @@ export function saveExplicitMemory(
         createdEpoch,
         sourceHash
       );
-    return { saved: Number(info.changes) > 0, id: Number(info.lastInsertRowid) || undefined };
+    attribute(db,sourceHash,input.client||'crossmem',input.sessionId,createdAt);
+    return { saved: Number(info.changes) > 0, id: info.changes?Number(info.lastInsertRowid):undefined };
   } finally {
     if (!transaction) db.close();
   }

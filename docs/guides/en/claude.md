@@ -2,7 +2,7 @@
 
 # Claude Code
 
-**CrossMem v0.4.0**　·　AI clients　·　[Documentation](https://code.claude.com/docs/en/desktop) · [Download](https://claude.com/download) · [MCP](https://code.claude.com/docs/en/mcp)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#en)**　·　Screenshots from v0.4.0　·　AI clients　·　[Documentation](https://code.claude.com/docs/en/desktop) · [Download](https://claude.com/download) · [MCP](https://code.claude.com/docs/en/mcp)
 
 | What you need | Where it runs | Jump to |
 | --- | --- | --- |

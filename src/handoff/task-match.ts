@@ -30,6 +30,8 @@ function platforms(text:string){
 // Only require explicitly named technical features. Generic "login", "code" or "timeout"
 // are not evidence of a particular authentication mechanism.
 const features=[
+  /双面|両面|\b(?:duplex|double[- ]sided|two[- ]sided)\b/,
+  /票据|收据|小票|領収書|レシート|\breceipts?\b/,
   /\b(?:password|passphrase|contraseña|senha|passwort|passwords|şifre|пароль)\b|密码|密碼|パスワード|비밀번호|mot de passe|كلمة المرور|mật khẩu/,
   /\b(?:encrypt(?:ed|ion)?|cifrado|criptografia|verschlüsselung)\b|加密|暗号化|암호화|chiffrement/,
   /\b(?:2fa|mfa|totp|two[- ](?:factor|step)|multi[- ]factor)\b|双因素|双重验证|两步验证|多因素|二段階認証|二要素認証|多要素認証/,
@@ -84,6 +86,13 @@ export function taskFilter(query:string,projects:string[]=[]) {
   // A lowercase common noun (e.g. "tide") is not sufficient to select a project.
   const identifiers=new Set((text.match(/[a-z0-9]+(?:[-_.][a-z0-9]+)*/gi)??[])
     .filter(t=>/[A-Z]/.test(t)).map(fold));
+  // A known name may start a hyphenated compound. Keep exact project IDs
+  // authoritative and never split version numbers or known compound names.
+  for(const word of [...identifiers]){
+    if(known.has(word))continue;
+    const hyphen=word.match(/^([a-z][a-z0-9]{2,})-[a-z]{3,}$/);
+    if(hyphen && known.has(hyphen[1]))identifiers.add(hyphen[1]);
+  }
   const names=new Set(projects.map(fold).filter(n=>n.length>=2&&
     (/^[a-z0-9_.-]+$/.test(n)?identifiers.has(n):fold(text).includes(n))));
   for(const m of text.matchAll(projectLabel)){

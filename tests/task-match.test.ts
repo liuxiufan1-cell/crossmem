@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {checkpoint,recordWork,taskView,matchingTasks} from '../src/handoff/task-cards.js';
 import {findTask} from '../src/handoff/task-context.js';
+import {topicSupport} from '../src/handoff/topics.js';
 import {taskFilter} from '../src/handoff/task-match.js';
 import {buildConfig} from '../src/config/loader.js';
 
@@ -45,6 +46,15 @@ describe('task identity constraints',()=>{
     }
     expect((await findTask(config,'Windows 热更新','codex'))?.source).toBe(source);
   });
+  it('keeps unrelated actions on similar objects out of the task pool',()=>{
+    const record={source:4,cwd:'Aurora',title:'节假日闹钟',pending:'验证周日不响铃',evidence:'已保存时间'};
+    expect(topicSupport('休日に天気予報を表示できる？')(record.title)).toMatchObject({hits:0,missing:1});
+    expect(taskFilter('Verify the orientation on the reverse side of a double-sided receipt.')({
+      ...record,title:'快递单二维码识别',pending:'旋转检查',
+    })).toBe(false);
+    expect(taskFilter('Verify a double-sided receipt')({...record,title:'票据双面打印'})).toBe(true);
+    expect(taskFilter('Aurora-album',['Aurora','Aurora-album'])(record)).toBe(false);
+  });
   it('requires concrete technical features even if generic wording is similar',()=>{
     const row={source:9,cwd:'Maple',title:'登录连接超时',evidence:'密码登录测试通过',pending:'检查重试'};
     for(const q of ['二段階認証の再試行','Recheck two-factor login timeout','蓝牙连接重试','二维码登录','NFC login','指紋ログイン','WebSocket 超时']){
@@ -61,6 +71,14 @@ describe('task identity constraints',()=>{
       expect(taskFilter(q)(row),q).toBe(false);
     }
     expect(taskFilter('archive with password')({...row,pending:'验证压缩包密码'})).toBe(true);
+  });
+  it('uses distinct concepts for stylus pressure and printing across languages',()=>{
+    const pen=topicSupport('Stift mit Druck und variabler Strichstärke');
+    expect(pen('触控笔压力，检查线条粗细').hits).toBeGreaterThanOrEqual(2);
+    expect(pen('打印纸张边距').hits).toBe(0);
+    expect(topicSupport('impression recto verso')('双面打印')).toMatchObject({hits:2,missing:0});
+    expect(topicSupport('去掉联系人星标')('取消联系人收藏')).toEqual({hits:2,missing:0});
+    expect(topicSupport('ブックマークと閲覧履歴')('收藏和浏览历史')).toMatchObject({hits:2,missing:0});
   });
   it('does not treat an ordinary noun as a project; title scope outranks an incidental comparison',()=>{
     const row={source:1,cwd:'Rain',title:'Android 应用',evidence:'参考 Windows 日志',pending:'继续测试'};

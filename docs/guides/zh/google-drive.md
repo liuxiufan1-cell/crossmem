@@ -2,7 +2,7 @@
 
 # Google Drive
 
-**CrossMem v0.4.0**　·　可选集成　·　[官方文档](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [控制台](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　可选集成　·　[官方文档](https://developers.google.com/workspace/drive/api/guides/about-sdk) · [控制台](https://console.cloud.google.com/) · [OAuth](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |

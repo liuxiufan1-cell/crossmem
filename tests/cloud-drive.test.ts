@@ -330,6 +330,9 @@ describe('Direct Cloud Drive Providers (Google Drive / WebDAV / S3)', () => {
       },
     });
     const secrets = createSecretStore(stateDir);
+    const invalid=createCloudDriveProvider(cfg,{...secrets, get:async()=>'invalid-example'})!;
+    const failure=await invalid.testConnection().then(()=>'',err=>String(err.message));
+    expect(failure.includes('JSON')&&!failure.includes('invalid-example')).toBe(true);
     await secrets.set('s3_secret', JSON.stringify({ accessKeyId: 'ak_test', secretAccessKey: 'sk_test_secret' }));
 
     const provider = createCloudDriveProvider(cfg, secrets)!;

@@ -2,7 +2,7 @@
 
 # Codex
 
-**CrossMem v0.4.0**　·　AI 客户端　·　[官方文档](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　AI 客户端　·　[官方文档](https://developers.openai.com/codex/mcp/) · [OpenAI](https://openai.com/codex/)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |

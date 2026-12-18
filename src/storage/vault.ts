@@ -1,9 +1,11 @@
+import {readIdentities} from './identity-db.js';
+import { development } from '../config/loader.js';
 import { randomUUID } from 'node:crypto';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { parseDocument, stringify } from 'yaml';
 import type { CrossmemConfig } from '../config/schema.js';
-import { atomicWrite, backupPreimage, docHash, exists } from './fs-utils.js';
+import { atomicWrite, backupPreimage, docHash, exists, sha256, withLock } from './fs-utils.js';
 
 export type EvidenceStatus = 'verified' | 'unverified' | 'archived';
 
@@ -15,6 +17,7 @@ export interface NoteDoc {
 }
 
 export interface ParsedNote {
+  globalId?:string;
   id: string;
   relPath: string;
   raw: string;
@@ -104,7 +107,7 @@ export function parseMarkdownNote(raw: string, relPath: string): ParsedNote {
     title = relPath.split('/').at(-1)!.replace(/\.md$/i, '');
   }
 
-  const id = String(meta.knowledge_id ?? meta.id ?? randomUUID());
+  const id = String(meta.knowledge_id ?? meta.id ?? 'local-'+sha256(relPath));
   const doc: NoteDoc = {
     title,
     content: body,
@@ -151,20 +154,36 @@ export interface WriteNoteInput {
   extraMeta?: Record<string, unknown>;
 }
 
+export function checkDevelopmentWrite(config: CrossmemConfig, fullPath: string) {
+  if (development && !relative(development.vaultDir,config.vaultDir) &&
+      !fullPath.startsWith(resolve(config.vaultDir,development.partition)+sep)) {
+    throw new Error('Dev writes are limited to the development partition.');
+  }
+}
+
 export async function writeVaultNote(
   config: CrossmemConfig,
-  input: WriteNoteInput
+  input: WriteNoteInput,
+  expectedRaw?: string
 ): Promise<{ relPath: string; knowledgeId: string; mode: 'overwrite' | 'append'; evidenceStatus: EvidenceStatus }> {
+  return withLock(config.stateDir, () => writeNoteLocked(config,input,expectedRaw), 'vault-write.lock');
+}
+
+async function writeNoteLocked(config: CrossmemConfig, input: WriteNoteInput, expectedRaw?: string) {
   const mode = input.mode ?? 'overwrite';
   const { relPath, fullPath } = await resolveSafeVaultPath(config.vaultDir, input.path);
+  checkDevelopmentWrite(config,fullPath);
   const preimagesDir = join(config.stateDir, 'sync-preimages');
   const existingRaw = (await exists(fullPath)) ? await readFile(fullPath, 'utf8') : null;
+  if (expectedRaw !== undefined && existingRaw !== expectedRaw) {
+    throw new Error('Note changed since reading. Reload it before retrying.');
+  }
   if (existingRaw !== null) {
     await backupPreimage(preimagesDir, existingRaw);
   }
 
   const existingParsed = existingRaw !== null ? parseMarkdownNote(existingRaw, relPath) : null;
-  const knowledgeId = existingParsed?.id ?? randomUUID();
+  const knowledgeId = String(existingParsed?.meta.knowledge_id ?? existingParsed?.meta.id ?? randomUUID());
   const evidenceStatus = input.evidenceStatus ?? existingParsed?.evidenceStatus ?? 'unverified';
 
   const cleanBody =
@@ -204,7 +223,16 @@ export async function writeVaultNote(
 export async function readVaultNote(config: CrossmemConfig, relInput: string): Promise<ParsedNote> {
   const { relPath, fullPath } = await resolveSafeVaultPath(config.vaultDir, relInput);
   const raw = await readFile(fullPath, 'utf8');
-  return parseMarkdownNote(raw, relPath);
+  const note=parseMarkdownNote(raw,relPath);
+  if(!note.meta.knowledge_id&&!note.meta.id)note.id='local-'+sha256(join(resolve(config.vaultDir),relPath));
+  let db;
+  try{
+    db=readIdentities(config);
+    const match=db?.prepare("SELECT id FROM objects WHERE kind='note' AND locator=? AND live=1").get(relPath);
+    if(match)note.globalId=String(match.id);
+  }catch{ /* The original note is readable even if its derived catalog is offline. */ }
+  finally{db?.close();}
+  return note;
 }
 
 export async function listVaultNotes(

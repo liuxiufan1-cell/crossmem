@@ -2,7 +2,7 @@
 
 # Antigravity
 
-**CrossMem v0.4.0**　·　AI クライアント　·　[公式ドキュメント](https://antigravity.google/docs/mcp) · [ダウンロード](https://antigravity.google/download)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　AI クライアント　·　[公式ドキュメント](https://antigravity.google/docs/mcp) · [ダウンロード](https://antigravity.google/download)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |

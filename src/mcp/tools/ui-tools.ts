@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { loadConfig } from '../../config/loader.js';
+import { development, loadConfig } from '../../config/loader.js';
 import type { CrossmemConfig } from '../../config/schema.js';
 import { handleUiAction, type UiActionName } from '../../ui/service.js';
 import { checkForUpdate } from '../../updater/service.js';
@@ -28,7 +28,12 @@ export function loadUiHtml(): string {
   if (!existsSync(htmlPath)) {
     throw new Error(`Settings UI bundle not found at ${htmlPath}. Run "npm run build" first.`);
   }
-  return readFileSync(htmlPath, 'utf8');
+  const html = readFileSync(htmlPath, 'utf8');
+  if (!development) return html;
+  return html.replace('<title>', '<title>Dev · 开发版 | ')
+    .replace('<h1>', '<h1><span style="color:#fff;background:#a7430a;padding:4px 10px;border-radius:8px;font-size:13px">Dev · 开发版</span>')
+    .replace('<div class="shell">','<div class="shell"><div style="background:#fff3dd;color:#843a09;padding:10px 16px;border-radius:10px;font-weight:600">开发测试 · 共用 Obsidian 知识库，仅写入开发分区。任务与索引独立，云端、在线更新和客户端接入已停用。</div>')
+    .replace(/<(button|input|select) id="(btnApplyClients|btnApplyUpdate|btnCheckUpdate|updateEnabled|updateAutoApply|updateIntervalHours|updateRepo|vaultDir|stateDir|cloudProvider|archiveProvider|btnTestArchive|btnTestCloud|layout\w+)"/g,match=>match+' disabled');
 }
 
 export function registerUiTools(server: McpServer, config?: CrossmemConfig): void {
@@ -102,7 +107,7 @@ export function registerUiTools(server: McpServer, config?: CrossmemConfig): voi
       description: 'Internal app-only action dispatcher for the CrossMem settings UI.',
       inputSchema: {
         action: z.enum([
-          'taskLookup', 'dashboard', 'outcomeText', 'cardPage', 'cardEvents', 'saveOutcome', 'modelStatus', 'modelInstall', 'modelPause', 'modelRemove', 'getState',
+          'taskLookup', 'dashboard', 'outcomeText', 'cardPage', 'cardEvents', 'identity', 'lessonPage', 'lessonReview', 'lessonCapture', 'lessonRetry', 'taskCreate', 'taskEdit', 'saveOutcome', 'modelStatus', 'modelInstall', 'modelPause', 'modelRemove', 'getState',
           'saveConfig',
           'saveSecret',
           'rebuildIndex',

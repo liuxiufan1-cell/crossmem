@@ -2,7 +2,7 @@
 
 # MCP 兼容客户端与 Hermes Agent
 
-**CrossMem v0.4.0**　·　AI 客户端　·　[官方文档](https://modelcontextprotocol.io/docs/learn/architecture) · [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports) · [Hermes Agent](https://hermesagent.com/docs/user-guide/features/mcp)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　AI 客户端　·　[官方文档](https://modelcontextprotocol.io/docs/learn/architecture) · [stdio](https://modelcontextprotocol.io/specification/latest/basic/transports) · [Hermes Agent](https://hermesagent.com/docs/user-guide/features/mcp)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |

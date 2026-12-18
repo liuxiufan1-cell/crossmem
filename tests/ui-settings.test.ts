@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { startUiServer } from '../src/cli/ui-server.js';
 import { handleUiAction } from '../src/ui/service.js';
+import {createSecretStore} from '../src/config/secrets.js';
 
 const tempDirs: string[] = [];
 
@@ -59,6 +60,7 @@ describe('CrossMem Dual-Mode Settings Center (MCP App + Local Web UI)', () => {
     expect(html).toContain('CrossMem 設定センター');
     expect(html).toContain('id="sec-update"');
     expect(html).toContain('id="btnCheckUpdate"');
+    expect(html.includes('accessKeyId:secretAccessKey')).toBe(false);
   });
 
   it('handles getState, saveConfig (with .bak), saveSecret (without echo), rebuildIndex, and runDoctor', async () => {
@@ -111,7 +113,7 @@ describe('CrossMem Dual-Mode Settings Center (MCP App + Local Web UI)', () => {
   });
 
   it('tests unsaved draft cloud/archive configs, validates required fields, and encrypts drive secrets', async () => {
-    const { root, configPath, homeDir } = makeUiSandbox();
+    const { root, configPath, homeDir, stateDir } = makeUiSandbox();
     const ctx = { configPath, homeDir };
     const draftArchiveDir = join(root, 'draft-archive');
     mkdirSync(draftArchiveDir, { recursive: true });
@@ -150,7 +152,7 @@ describe('CrossMem Dual-Mode Settings Center (MCP App + Local Web UI)', () => {
     for (const [name, val] of [
       ['google_drive_token', '{"client_id":"a","refresh_token":"b"}'],
       ['webdav_secret', 'dav-pass-123'],
-      ['s3_secret', 'ak:sk'],
+      ['s3_secret', JSON.stringify({accessKeyId:'example',secretAccessKey:'sample'})],
     ]) {
       const r = await handleUiAction('saveSecret', { name, value: val }, ctx);
       expect(r.ok).toBe(true);
@@ -160,6 +162,13 @@ describe('CrossMem Dual-Mode Settings Center (MCP App + Local Web UI)', () => {
     expect(finalState.secretsStatus.googleDrive).toBe(true);
     expect(finalState.secretsStatus.webdav).toBe(true);
     expect(finalState.secretsStatus.s3).toBe(true);
+    const store=createSecretStore(stateDir);
+    const saved=await store.get('s3_secret');
+    for(const value of ['bad:format','null','{}','{"accessKeyId":2,"secretAccessKey":" "}','INVALID_SENTINEL']){
+      const error=await handleUiAction('saveSecret',{name:'s3_secret',value},ctx).then(()=>'',e=>String(e.message));
+      expect(error.includes('JSON')&&!error.includes(value)).toBe(true);
+    }
+    expect((await store.get('s3_secret'))===saved && Boolean(saved)).toBe(true);
   });
 
   it('serves local Web UI on 127.0.0.1 with CSRF protection', async () => {

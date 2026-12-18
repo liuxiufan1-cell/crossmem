@@ -2,7 +2,7 @@
 
 # Obsidian
 
-**CrossMem v0.4.0**　·　外部連携（任意）　·　[公式ドキュメント](https://help.obsidian.md/vault) · [ダウンロード](https://obsidian.md/download)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　外部連携（任意）　·　[公式ドキュメント](https://help.obsidian.md/vault) · [ダウンロード](https://obsidian.md/download)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |

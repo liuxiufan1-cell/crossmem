@@ -1,9 +1,10 @@
+import {createHash} from 'node:crypto';
 import {redactCredentials} from '../memory/store.js';
 import {preview,taskView} from './task-cards.js';
 import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { atomicWrite } from '../storage/fs-utils.js';
+import { atomicWrite, withLock } from '../storage/fs-utils.js';
 
 const CREDENTIAL_RE =
   /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|(?:api[_ -]?key|token|password|secret|密钥|密码|私钥)\s*["']?\s*[:=：]\s*\S+|\bBearer\s+\S+|\b(?:sk-|ghp_|github_pat_|sb_secret_|sb_publishable_|AIza|eyJ[A-Za-z0-9_-]+\.)\S{8,}/i;
@@ -55,17 +56,74 @@ function sanitizeExcerpt(value: string, maxChars: number): string {
 function openAutoDb(file: string): DatabaseSync {
   mkdirSync(dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
-  db.exec(`PRAGMA busy_timeout=2000;
-    CREATE TABLE IF NOT EXISTS checkpoints (
-      project TEXT, client TEXT, session TEXT, updated INTEGER,
-      request TEXT, reply TEXT,
-      PRIMARY KEY(project, client, session)
-    );
-    CREATE TABLE IF NOT EXISTS checkpoint_reads (
-      project TEXT, reader_client TEXT, reader_session TEXT, checkpoint_updated INTEGER,
-      PRIMARY KEY(project, reader_client, reader_session)
-    );`);
+  try{
+    db.exec(`PRAGMA busy_timeout=2000;
+      CREATE TABLE IF NOT EXISTS checkpoints (
+        project TEXT, client TEXT, session TEXT, updated INTEGER,
+        request TEXT, reply TEXT,
+        PRIMARY KEY(project, client, session)
+      );
+      CREATE TABLE IF NOT EXISTS checkpoint_reads (
+        project TEXT, reader_client TEXT, reader_session TEXT, checkpoint_updated INTEGER,
+        PRIMARY KEY(project, reader_client, reader_session)
+      );`);
+  }catch(error){db.close();throw error;}
   return db;
+}
+
+// Cache only fingerprints of delivered previews. Never use them to select a task.
+export function recallCache(state:string,project:string,client:string,session:string,reset=false){
+  if(!project||!session||(reset&&!existsSync(autoDbPath(state))))return;
+  const scope=[project,client,session];
+  const now=Date.now();
+  let db:DatabaseSync|undefined;
+  try{
+    db=openAutoDb(autoDbPath(state));
+    db.exec(`PRAGMA busy_timeout=250;
+      CREATE TABLE IF NOT EXISTS recall_items(project TEXT,client TEXT,session TEXT,item TEXT,digest TEXT,seen INTEGER,
+      PRIMARY KEY(project,client,session,item))`);
+    if(reset){
+      db.prepare('DELETE FROM recall_items WHERE project=? AND client=? AND session=?').run(...scope);
+      return;
+    }
+    db.prepare('DELETE FROM recall_items WHERE seen<? OR seen>?').run(now-300000,now);
+    const seen=new Map(db.prepare('SELECT item,digest FROM recall_items WHERE project=? AND client=? AND session=?')
+      .all(...scope).map(r=>[String(r.item),String(r.digest)]));
+    return {
+      seen,
+      remember(items:Map<string,string>){
+        if(!items.size)return;
+        let writer:DatabaseSync|undefined;
+        try{
+          writer=new DatabaseSync(autoDbPath(state));
+          writer.exec('PRAGMA busy_timeout=250; BEGIN IMMEDIATE');
+          const save=writer.prepare('INSERT OR REPLACE INTO recall_items VALUES(?,?,?,?,?,?)');
+          for(const [key,digest] of items)save.run(...scope,key,digest,now);
+          writer.exec('COMMIT');
+        }catch{/* A failed cache write only costs a fresh preview. */}finally{writer?.close();}
+      }
+    };
+  }catch{return;}finally{db?.close();}
+}
+
+// Antigravity can invoke the hook repeatedly within a turn. Stop ends the
+// suppression window, even if a user repeats the exact same wording next turn.
+export function repeatedInvocation(state:string,project:string,session:string,query?:string){
+  if(!session)return false;
+  let db:DatabaseSync|undefined;
+  try{
+    db=openAutoDb(autoDbPath(state));
+    db.exec('CREATE TABLE IF NOT EXISTS invocations(project TEXT,session TEXT,digest TEXT,seen INTEGER,PRIMARY KEY(project,session))');
+    if(query===undefined){
+      db.prepare('DELETE FROM invocations WHERE project=? AND session=?').run(project,session);
+      return false;
+    }
+    const now=Date.now(),digest=createHash('sha256').update(query).digest('hex');
+    db.prepare('DELETE FROM invocations WHERE seen<?').run(now-600000);
+    return !db.prepare(`INSERT INTO invocations VALUES(?,?,?,?)
+      ON CONFLICT(project,session) DO UPDATE SET digest=excluded.digest,seen=excluded.seen
+      WHERE digest<>excluded.digest`).run(project,session,digest,now).changes;
+  }catch{return false;}finally{db?.close();}
 }
 
 function extractSessionId(payload: Record<string, unknown>): string {
@@ -160,29 +218,52 @@ export function readAutoCheckpoint(
   }
 }
 
+// Read the immediately preceding, already-redacted reply before the prompt replaces it.
+export function previousOffer(state:string,project:string,client:string,session:string,maxAgeMs:number){
+  const file=autoDbPath(state);
+  if(!session||!existsSync(file))return;
+  const db=new DatabaseSync(file,{readOnly:true});
+  try{
+    if(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('task_focus','checkpoints')").get()?.n!==2)return;
+    return db.prepare(`SELECT f.source,f.revision,c.reply FROM checkpoints c
+      JOIN task_focus f USING(project,client,session)
+      WHERE c.project=? AND c.client=? AND c.session=? AND c.updated>=? AND c.reply IS NOT NULL
+        AND f.touched<=c.updated AND f.touched>=?`).get(project,client,session,Date.now()-maxAgeMs,Date.now()-maxAgeMs);
+  }finally{db.close();}
+}
+
+export function sessionTurn(
+  stateDir: string,
+  project: string,
+  client: string,
+  session: string
+) {
+  const file = autoDbPath(stateDir);
+  if (!existsSync(file) || !project || !session) return;
+  const db = openAutoDb(file);
+  try {
+    const row=db.prepare('SELECT request,updated,reply IS NOT NULL AS answered FROM checkpoints WHERE project=? AND client=? AND session=?')
+      .get(project,client,session);
+    if(row)return {request:String(row.request||''),answered:Boolean(row.answered),updated:Number(row.updated)};
+  } finally {
+    db.close();
+  }
+}
+
 export function getSessionLastRequest(
   stateDir: string,
   project: string,
   client: string,
   session: string
 ): string {
-  const file = autoDbPath(stateDir);
-  if (!existsSync(file) || !project) return '';
-  const db = openAutoDb(file);
-  try {
-    const row = (
-      session
-        ? db
-            .prepare('SELECT request FROM checkpoints WHERE project=? AND client=? AND session=? LIMIT 1')
-            .get(project, client, session)
-        : db
-            .prepare('SELECT request FROM checkpoints WHERE project=? AND client=? ORDER BY updated DESC LIMIT 1')
-            .get(project, client)
-    ) as { request?: string } | undefined;
-    return String(row?.request || '');
-  } finally {
-    db.close();
-  }
+  if(session)return sessionTurn(stateDir,project,client,session)?.request??'';
+  const file=autoDbPath(stateDir);
+  if(!existsSync(file)||!project)return '';
+  const db=openAutoDb(file);
+  try{
+    return String(db.prepare('SELECT request FROM checkpoints WHERE project=? AND client=? ORDER BY updated DESC LIMIT 1')
+      .get(project,client)?.request??'');
+  }finally{db.close();}
 }
 
 export function clearAutoCheckpoints(stateDir: string, project: string): void {
@@ -191,6 +272,15 @@ export function clearAutoCheckpoints(stateDir: string, project: string): void {
   if (!existsSync(file)) return;
   const db = openAutoDb(file);
   try {
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='invocations'").get()){
+      db.prepare('DELETE FROM invocations WHERE project=?').run(project);
+    }
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='recall_items'").get()){
+      db.prepare('DELETE FROM recall_items WHERE project=?').run(project);
+    }
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='recent_recall'").get()){
+      db.prepare('DELETE FROM recent_recall WHERE project=?').run(project);
+    }
     db.prepare('DELETE FROM checkpoints WHERE project=?').run(project);
     db.prepare('DELETE FROM checkpoint_reads WHERE project=?').run(project);
     if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='task_focus'").get()){
@@ -202,18 +292,18 @@ export function clearAutoCheckpoints(stateDir: string, project: string): void {
 }
 
 function normalizeStore(raw: unknown): ManualHandoffStore {
-  if (raw && typeof raw === 'object' && (raw as ManualHandoffStore).version === 2) {
-    return raw as ManualHandoffStore;
+  const store = raw as ManualHandoffStore;
+  if (store?.version !== 2 || typeof store.latestKey !== 'string' || !store.byProject ||
+      typeof store.byProject !== 'object' || Array.isArray(store.byProject)) {
+    throw new Error('Invalid or unsupported handoff store. Original file preserved.');
   }
-  return { version: 2, latestKey: '', byProject: {} };
+  return store;
 }
 
 export async function saveManualHandoff(
   stateDir: string,
   input: { project: string; taskSource?: number; cwd?: string; fromClient: string; summary: string; blockers?: string; nextSteps: string }
 ): Promise<{ slotKey: string; handoff: ManualHandoffSlot }> {
-  const file = manualStorePath(stateDir);
-  const store = existsSync(file) ? normalizeStore(JSON.parse(readFileSync(file, 'utf8'))) : normalizeStore(null);
   const slotKey = input.cwd ? projectKey(input.cwd) : input.project.trim().toLowerCase();
   const handoff: ManualHandoffSlot = {
     taskSource:input.taskSource,
@@ -226,16 +316,26 @@ export async function saveManualHandoff(
     nextSteps: redactCredentials(input.nextSteps),
     createdAt: new Date().toISOString(),
   };
-  store.latestKey = slotKey;
-  store.byProject[slotKey] = handoff;
-  await atomicWrite(file, JSON.stringify(store, null, 2) + '\n');
-  return { slotKey, handoff };
+  return withLock(stateDir, async () => {
+    const file = manualStorePath(stateDir);
+    const store: ManualHandoffStore = existsSync(file) ? normalizeStore(JSON.parse(readFileSync(file, 'utf8')))
+      : {version:2,latestKey:'',byProject:{}};
+    store.latestKey = slotKey;
+    store.byProject = {...store.byProject,[slotKey]:handoff};
+    await atomicWrite(file, JSON.stringify(store, null, 2) + '\n');
+    return { slotKey, handoff };
+  }, 'handoff.lock');
 }
 
 export async function loadManualHandoff(
   stateDir: string,
   options: { project?: string; cwd?: string; clear?: boolean; consumerClient?: string; ttlMs?: number } = {}
 ): Promise<{ active: boolean; slotKey: string; handoff: ManualHandoffSlot | null }> {
+  const load = () => readHandoff(stateDir, options);
+  return options.clear ? withLock(stateDir,load,'handoff.lock') : load();
+}
+
+async function readHandoff(stateDir:string, options:NonNullable<Parameters<typeof loadManualHandoff>[1]>) {
   const file = manualStorePath(stateDir);
   if (!existsSync(file)) return { active: false, slotKey: '', handoff: null };
 
@@ -243,20 +343,23 @@ export async function loadManualHandoff(
   let targetKey = '';
   if (options.cwd) {
     const k = projectKey(options.cwd);
-    if (store.byProject[k]) targetKey = k;
+    if (Object.hasOwn(store.byProject,k)) targetKey = k;
   }
   if (!targetKey && options.project) {
     const low = options.project.trim().toLowerCase();
-    targetKey =
-      Object.keys(store.byProject).find(
-        (k) => k === low || store.byProject[k]?.project.trim().toLowerCase() === low
-      ) ?? '';
+    const matches = Object.keys(store.byProject).filter(k => {
+      const entry = store.byProject[k];
+      // A directory mismatch cannot fall back to another checkout's display name.
+      if (options.cwd && entry.cwd) return false;
+      return k === low || entry.project.trim().toLowerCase() === low;
+    });
+    if (matches.length === 1) targetKey = matches[0];
   }
   if (!targetKey && !options.cwd && !options.project) {
     targetKey = store.latestKey || Object.keys(store.byProject)[0] || '';
   }
 
-  const slot = targetKey ? store.byProject[targetKey] : undefined;
+  const slot = targetKey && Object.hasOwn(store.byProject,targetKey) ? store.byProject[targetKey] : undefined;
   if (!slot) return { active: false, slotKey: '', handoff: null };
 
   if (slot.taskSource && slot.active) {
@@ -284,4 +387,22 @@ export async function loadManualHandoff(
   }
 
   return { active: Boolean(slot.active), slotKey: targetKey, handoff: slot };
+}
+
+// An unpaired prompt may still be running elsewhere. Show only the last committed step.
+export function unfinishedTurns(state:string,cwd:string,maxAgeMs:number){
+  if(!existsSync(autoDbPath(state)))return [];
+  const db=new DatabaseSync(autoDbPath(state),{readOnly:true});
+  try {
+    if(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('task_focus','checkpoints')").get()?.n!==2)return [];
+    const rows=db.prepare(`SELECT f.source,f.revision,c.client FROM checkpoints c
+      JOIN task_focus f USING(project,client,session)
+      WHERE c.project=? AND c.request IS NOT NULL AND c.reply IS NULL AND c.updated>=? AND f.touched>=c.updated
+      ORDER BY c.updated DESC LIMIT 5`).all(projectKey(cwd),Date.now()-maxAgeMs);
+    return rows.flatMap(r=>{
+      const task=taskView(state,Number(r.source));
+      if(!task?.pending||task.revision!==r.revision||projectKey(String(task.cwd))!==projectKey(cwd))return [];
+      return [{source:r.source,revision:r.revision,client:r.client,pending:preview(String(task.pending),110)}];
+    });
+  }finally{db.close();}
 }

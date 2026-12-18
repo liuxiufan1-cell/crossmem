@@ -2,7 +2,7 @@
 
 # WebDAV
 
-**CrossMem v0.4.0**　·　外部連携（任意）　·　[RFC 4918](https://www.rfc-editor.org/rfc/rfc4918)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#ja)**　·　画面例は v0.4.0　·　外部連携（任意）　·　[RFC 4918](https://www.rfc-editor.org/rfc/rfc4918)
 
 | 用意するもの | 動作環境 | ページ内リンク |
 | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 # Obsidian
 
-**CrossMem v0.4.0**　·　可选集成　·　[官方文档](https://help.obsidian.md/vault) · [下载](https://obsidian.md/download)
+**[CrossMem v0.4.1](../../RELEASE-v0.4.1.md#zh)**　·　截图来自 v0.4.0　·　可选集成　·　[官方文档](https://help.obsidian.md/vault) · [下载](https://obsidian.md/download)
 
 | 准备材料 | 使用范围 | 快速跳转 |
 | --- | --- | --- |
